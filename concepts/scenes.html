@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>转转投篮场景样例</title>
+<meta name="claude:search" content="转转投篮手机小游戏的四张场景风格样例图：云朵糖果岛、夏日海滩、星夜祭典、夕阳天台。每张是一块竖屏手机画面，展示可爱卡通风格的篮球、篮筐、弧线轨迹和顶部欢呼的小动物观众，用来挑选美术方向。也可以叫投篮小游戏概念图、场景 mockup。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EAF5FF;
+  --card:#FFFFFF;
+  --ink:#2D2A55;
+  --ink-soft:#6A6890;
+  --coral:#FF6B81;
+  --sun:#FFD45C;
+  --display:"ZCOOL KuaiLe","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65;padding:28px 16px 56px}
+main{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:6px;max-width:42em}
+h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:1.15;margin:0;text-wrap:balance}
+h1 span{color:var(--coral)}
+header p{margin:0;color:var(--ink-soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px}
+.card{display:flex;flex-direction:column;gap:14px;min-width:0}
+.phone{aspect-ratio:9/16;border-radius:34px;border:6px solid var(--ink);overflow:hidden;background:#fff;box-shadow:0 10px 0 rgba(45,42,85,.14)}
+.phone svg{display:block;width:100%;height:100%}
+.card h2{font-family:var(--display);font-weight:400;font-size:24px;line-height:1.2;margin:0;display:flex;align-items:center;gap:10px}
+.tag{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:20px;flex:none}
+.card p{margin:0}
+.shows{color:var(--ink-soft);font-size:13.5px}
+.chips{display:flex;gap:6px}
+.chips i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--ink)}
+.common{background:var(--card);border:3px solid var(--ink);border-radius:26px;padding:18px 22px;display:flex;flex-direction:column;gap:6px}
+.common h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
+.common ul{margin:0;padding-left:1.2em;max-width:44em}
+svg text{font-family:var(--display)}
+.spin,.turn,.hop,.bob,.slide,.scuttle{transform-box:fill-box;transform-origin:center}
+.spin{animation:spin 2.6s linear infinite}
+.turn{animation:spin 5s linear infinite}
+.hop{animation:hop .55s ease-in-out infinite alternate}
+.bob{animation:bob 1.8s ease-in-out infinite alternate}
+.slide{animation:slide 2.8s ease-in-out infinite alternate}
+.scuttle{animation:scuttle 2.2s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes hop{to{transform:translateY(-7px)}}
+@keyframes bob{from{transform:translateY(-8px)}to{transform:translateY(8px)}}
+@keyframes slide{from{transform:translateX(-52px)}to{transform:translateX(52px)}}
+@keyframes scuttle{from{transform:translateX(-30px)}to{transform:translateX(60px)}}
+@media (prefers-reduced-motion:reduce){.spin,.turn,.hop,.bob,.slide,.scuttle{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FDCFF"/><stop offset=".6" stop-color="#D9F3FF"/><stop offset="1" stop-color="#FFF4D6"/></linearGradient>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FD0F5"/><stop offset=".45" stop-color="#C9F1F5"/></linearGradient>
+    <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#27246B"/><stop offset=".45" stop-color="#5B3FA6"/><stop offset=".75" stop-color="#C56BB7"/><stop offset="1" stop-color="#FF9FB8"/></linearGradient>
+    <linearGradient id="sky4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9E9E"/><stop offset=".35" stop-color="#FFC59A"/><stop offset=".62" stop-color="#FFE9B0"/></linearGradient>
+    <marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></marker>
+  </defs>
+</svg>
+<main>
+  <header>
+    <h1>转转投篮 <span>场景样例</span></h1>
+    <p>四个美术方向，都是直接用代码画的矢量画面，选中哪个，游戏里就是哪个样子。每张图顺便演示一种关卡玩法。告诉我字母就行，也可以混搭，比如 A 的配色加 C 的观众。</p>
+  </header>
+  <section class="grid" id="grid"></section>
+  <section class="common">
+    <h2>四张图里相同的部分</h2>
+    <ul>
+      <li>篮球有表情，按住时周围出现白色旋转箭头，拇指转得越多箭头越长，松手后球沿虚线弧线飞出去。</li>
+      <li>屏幕顶部是观众席，进球后小动物们跳起来喊好球，撒彩纸。</li>
+      <li>所有东西都是圆角、粗描边、贴纸感，没有尖角和直线条。</li>
+    </ul>
+  </section>
+</main>
+<script>
+const O=(c,w=3)=>`stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+function rng(seed){let s=seed;return()=>(s=(s*1664525+1013904223)%4294967296)/4294967296}
+function ball(x,y,r,L){
+  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="${r+8}" rx="${r*.8}" ry="${r*.16}" fill="${L}" opacity=".18"/><g class="spin">
+  <circle r="${r}" fill="#FF9F43" ${O(L,r*.1)}/>
+  <path d="M${-r*.95} 0 H${r*.95} M${-r*.7} ${-r*.66} Q0 ${-r*.12} ${r*.7} ${-r*.66} M${-r*.7} ${r*.66} Q0 ${r*.12} ${r*.7} ${r*.66}" fill="none" ${O('#E2701F',r*.07)}/>
+  <ellipse cx="${-r*.42}" cy="${-r*.5}" rx="${r*.24}" ry="${r*.12}" fill="#fff" opacity=".6" transform="rotate(-32 ${-r*.42} ${-r*.5})"/>
+  <circle cx="${-r*.3}" cy="${r*.02}" r="${r*.09}" fill="${L}"/><circle cx="${r*.3}" cy="${r*.02}" r="${r*.09}" fill="${L}"/>
+  <path d="M${-r*.14} ${r*.2} Q0 ${r*.4} ${r*.14} ${r*.2}" fill="none" ${O(L,r*.07)}/>
+  <ellipse cx="${-r*.52}" cy="${r*.22}" rx="${r*.13}" ry="${r*.08}" fill="#FF6B81" opacity=".7"/><ellipse cx="${r*.52}" cy="${r*.22}" rx="${r*.13}" ry="${r*.08}" fill="#FF6B81" opacity=".7"/>
+  </g></g>`;
+}
+function arc(x,y,R,a1,a2){
+  const p=a=>[x+R*Math.cos(a*Math.PI/180),y+R*Math.sin(a*Math.PI/180)];
+  const [x1,y1]=p(a1),[x2,y2]=p(a2);
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+function spinRing(x,y,r,L){
+  const R=r+17;
+  const d=arc(x,y,R,-155,-35)+' '+arc(x,y,R,25,145);
+  return `<path d="${d}" fill="none" ${O(L,11)} opacity=".35"/><path d="${arc(x,y,R,-155,-35)}" fill="none" ${O('#fff',6)} marker-end="url(#ah)"/><path d="${arc(x,y,R,25,145)}" fill="none" ${O('#fff',6)} marker-end="url(#ah)"/>`;
+}
+function dots(P,n,L){
+  let s='';
+  for(let i=1;i<=n;i++){
+    const t=i/(n+1),u=1-t;
+    const x=u*u*u*P[0]+3*u*u*t*P[2]+3*u*t*t*P[4]+t*t*t*P[6];
+    const y=u*u*u*P[1]+3*u*u*t*P[3]+3*u*t*t*P[5]+t*t*t*P[7];
+    s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(7-4*t).toFixed(1)}" fill="#fff" stroke="${L}" stroke-width="1.6" stroke-opacity=".45"/>`;
+  }
+  return s;
+}
+function hoop(s,rot,L){
+  const net='M-27 4 L-16 40 M-9 10 L-6 42 M9 10 L6 42 M27 4 L16 40 M-22 22 H22 M-17 38 H17';
+  return `<g transform="rotate(${rot}) scale(${s})">
+  <rect x="-44" y="-66" width="88" height="60" rx="15" fill="#fff" ${O(L,4)}/>
+  <rect x="-17" y="-41" width="34" height="27" rx="8" fill="none" ${O('#FF8FA3',4)}/>
+  <path d="${net}" fill="none" ${O(L,5.5)} opacity=".3"/><path d="${net}" fill="none" ${O('#fff',3)}/>
+  <ellipse cx="0" cy="2" rx="30" ry="9" fill="none" ${O(L,10)}/><ellipse cx="0" cy="2" rx="30" ry="9" fill="none" ${O('#FF5A6E',5.5)}/>
+  </g>`;
+}
+function pal(x,y,s,kind,col,L,d){
+  const o=O(L,2.6);
+  const ears={
+    bunny:`<ellipse cx="-8" cy="-31" rx="5.5" ry="14" fill="${col}" ${o}/><ellipse cx="8" cy="-31" rx="5.5" ry="14" fill="${col}" ${o}/>`,
+    cat:`<path d="M-17 -10 L-15 -28 L-3 -19 Z" fill="${col}" ${o}/><path d="M17 -10 L15 -28 L3 -19 Z" fill="${col}" ${o}/>`,
+    bear:`<circle cx="-13" cy="-18" r="7" fill="${col}" ${o}/><circle cx="13" cy="-18" r="7" fill="${col}" ${o}/>`,
+    chick:`<path d="M-3 -19 Q-7 -30 0 -29 Q1 -34 6 -29 Q9 -24 3 -19 Z" fill="${col}" ${o}/>`
+  }[kind];
+  return `<g transform="translate(${x} ${y})"><g class="hop" style="animation-delay:${d}s"><g transform="scale(${s})">
+  <ellipse cx="-21" cy="-12" rx="5" ry="10" fill="${col}" ${o} transform="rotate(-28 -21 -12)"/><ellipse cx="21" cy="-12" rx="5" ry="10" fill="${col}" ${o} transform="rotate(28 21 -12)"/>
+  ${ears}<rect x="-18" y="-21" width="36" height="44" rx="18" fill="${col}" ${o}/>
+  <circle cx="-7" cy="-5" r="2.7" fill="${L}"/><circle cx="7" cy="-5" r="2.7" fill="${L}"/>
+  <path d="M-5 2 Q0 12 5 2 Z" fill="#FF6B81" ${O(L,1.8)}/>
+  <ellipse cx="-12" cy="2" rx="3.6" ry="2.2" fill="#FF8FA3" opacity=".75"/><ellipse cx="12" cy="2" rx="3.6" ry="2.2" fill="#FF8FA3" opacity=".75"/>
+  </g></g></g>`;
+}
+function star(x,y,r,fill,L){
+  let p='';
+  for(let i=0;i<10;i++){const a=(-90+36*i)*Math.PI/180,q=i%2?r*.52:r;p+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}
+  return `<path d="${p}Z" fill="${fill}" ${O(L,2.4)}/>`;
+}
+function cloud(x,y,s,fill,op=1){
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="${fill}" opacity="${op}"><circle cx="-22" cy="4" r="16"/><circle cx="0" cy="-8" r="22"/><circle cx="24" cy="2" r="18"/><rect x="-38" y="2" width="80" height="18" rx="9"/></g>`;
+}
+function topBar(t){
+  const {L,band,kinds,cols,level,got}=t;
+  const xs=[30,76,284,330];
+  const r=rng(level*97+5);
+  const cc=['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'];
+  let conf='';
+  for(let i=0;i<26;i++){
+    const x=r()*360,y=112+r()*90,c=cc[i%5],a=r()*180;
+    conf+=i%2?`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="9" height="5" rx="2.5" fill="${c}" transform="rotate(${a.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`:`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="3.2" fill="${c}"/>`;
+  }
+  let pals='';
+  xs.forEach((x,i)=>{pals+=pal(x,90,0.9,kinds[i%kinds.length],cols[i%cols.length],L,(i*0.13).toFixed(2))});
+  let stars='';
+  for(let i=0;i<3;i++)stars+=star(280+i*26,29,11,i<got?'#FFD45C':'#ffffff55',L);
+  return `${conf}
+  <path d="M-6 -6 H366 V98 Q180 126 -6 98 Z" fill="${band}" ${O(L,3.5)}/>
+  <path d="M-6 100 Q180 128 366 100" fill="none" ${O('#fff',3)} opacity=".5" transform="translate(0 -9)"/>${pals}
+  <rect x="12" y="13" width="92" height="32" rx="16" fill="#fff" ${O(L,3)}/>
+  <text x="58" y="36" text-anchor="middle" font-size="18" fill="${L}">第 ${level} 关</text>
+  ${stars}
+  <text x="180" y="88" text-anchor="middle" font-size="40" fill="#FFD45C" stroke="${L}" stroke-width="7" stroke-linejoin="round" paint-order="stroke">好球！</text>`;
+}
+function ballsLeft(t,left){
+  let b='';
+  for(let i=0;i<left;i++)b+=`<circle cx="${26+i*24}" cy="612" r="9" fill="#FF9F43" ${O(t.L,2.6)}/>`;
+  return b;
+}
+function wrap(inner){return `<svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" role="img">${inner}</svg>`}
+
+function sceneA(){
+  const L='#5A3E7A',t={L,band:'#FF9EC4',kinds:['bunny','bear'],cols:['#FFFFFF','#FFE08A','#BFE9FF'],level:1,got:3};
+  let rb='';
+  ['#FF8FA3','#FFC46B','#FFE98A','#9BE3B0','#8FC8FF'].forEach((c,i)=>{const R=170-i*12;rb+=`<path d="M${215-R} 352 A${R} ${R} 0 0 1 ${215+R} 352" fill="none" stroke="${c}" stroke-width="12" opacity=".85"/>`});
+  let fl='';
+  const r=rng(11);
+  for(let i=0;i<14;i++){const x=i%2?r()*70+2:r()*70+288,y=390+r()*230;fl+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="${['#fff','#FF8FA3','#FFE98A'][i%3]}" ${O(L,2)}/>`}
+  return wrap(`<rect width="360" height="640" fill="url(#sky1)"/>${rb}
+  ${cloud(60,235,1.1,'#fff')}${cloud(310,290,.9,'#fff',.9)}${cloud(118,318,.6,'#fff',.8)}
+  <path d="M-10 650 L22 356 Q180 326 338 356 L370 650 Z" fill="#A6E8B4" ${O(L,4)}/>
+  <path d="M66 650 L112 374 Q180 362 248 374 L294 650 Z" fill="#FFE39A"/>
+  <ellipse cx="180" cy="436" rx="66" ry="17" fill="none" ${O('#fff',5)}/>
+  <path d="M112 374 Q180 362 248 374" fill="none" ${O('#fff',5)}/>${fl}
+  <rect x="172" y="236" width="16" height="128" rx="8" fill="#fff" ${O(L,4)}/>
+  ${cloud(180,358,.62,'#fff')}
+  <g transform="translate(180 240)">${hoop(1.12,0,L)}</g>
+  ${dots([180,486,292,420,286,150,186,222],9,L)}
+  ${spinRing(180,548,44,L)}${ball(180,548,44,L)}
+  <rect x="236" y="560" width="112" height="34" rx="17" fill="#fff" ${O(L,3)}/><text x="292" y="583" text-anchor="middle" font-size="17" fill="${L}">按住转一转</text>
+  ${ballsLeft(t,3)}${topBar(t)}`);
+}
+function sceneB(){
+  const L='#3B4A7A',t={L,band:'#FFC857',kinds:['chick','cat'],cols:['#FFF3B0','#FFFFFF','#FFB3C7'],level:8,got:2};
+  let waves='';
+  for(let j=0;j<3;j++){let d=`M-10 ${276+j*30}`;for(let i=0;i<10;i++)d+=` q10 -8 20 0 t20 0`;waves+=`<path d="${d}" fill="none" ${O('#fff',3)} opacity="${.75-j*.15}"/>`}
+  let leaves='';
+  [-150,-105,-60,-15,30].forEach(a=>{leaves+=`<ellipse cx="30" cy="0" rx="34" ry="11" fill="#6FCF97" ${O(L,3)} transform="rotate(${a})"/>`});
+  const crab=`<g transform="translate(96 440)"><g class="scuttle">
+  <path d="M-20 4 L-32 14 M-18 10 L-28 22 M20 4 L32 14 M18 10 L28 22" fill="none" ${O(L,4)}/>
+  <circle cx="-30" cy="-16" r="10" fill="#FF7B7B" ${O(L,3)}/><circle cx="30" cy="-16" r="10" fill="#FF7B7B" ${O(L,3)}/>
+  <ellipse cx="0" cy="0" rx="26" ry="18" fill="#FF7B7B" ${O(L,3.5)}/>
+  <path d="M-9 -16 V-26 M9 -16 V-26" fill="none" ${O(L,3)}/><circle cx="-9" cy="-28" r="5" fill="#fff" ${O(L,2.5)}/><circle cx="9" cy="-28" r="5" fill="#fff" ${O(L,2.5)}/><circle cx="-9" cy="-28" r="2" fill="${L}"/><circle cx="9" cy="-28" r="2" fill="${L}"/>
+  <path d="M-6 4 Q0 10 6 4" fill="none" ${O(L,2.5)}/>
+  </g></g>`;
+  return wrap(`<rect width="360" height="640" fill="url(#sky2)"/>
+  <circle cx="292" cy="170" r="52" fill="#FFF3B0" opacity=".55"/><circle cx="292" cy="170" r="34" fill="#FFE066" ${O(L,3.5)}/>
+  ${cloud(96,170,.8,'#fff',.95)}${cloud(210,222,.55,'#fff',.85)}
+  <rect x="-10" y="250" width="380" height="130" fill="#5FD3E0"/><rect x="-10" y="250" width="380" height="40" fill="#8FE3EA" opacity=".6"/>${waves}
+  <path d="M-10 650 V378 Q60 356 120 372 T240 368 T370 372 V650 Z" fill="#FFE8B5" ${O(L,4)}/>
+  <path d="M74 650 L118 392 Q180 382 242 392 L286 650 Z" fill="#FFF4D6"/>
+  <ellipse cx="180" cy="452" rx="62" ry="16" fill="none" ${O('#FFB3C7',5)}/>
+  <path d="M34 420 Q30 330 58 258" fill="none" ${O(L,18)}/><path d="M34 420 Q30 330 58 258" fill="none" ${O('#D9A066',12)}/>
+  <g transform="translate(58 254)">${leaves}<circle r="9" fill="#C98B5A" ${O(L,3)}/></g>
+  ${star(318,470,13,'#FF8FA3',L)}<circle cx="46" cy="520" r="7" fill="#fff" ${O(L,2.5)}/><circle cx="312" cy="560" r="6" fill="#FFB3C7" ${O(L,2.5)}/>
+  <path d="M112 288 l-12 10 l12 10 M308 288 l12 10 l-12 10" fill="none" ${O('#fff',5)}/>
+  <g transform="translate(210 270)"><g class="slide">
+    <rect x="-7" y="-4" width="14" height="60" rx="7" fill="#fff" ${O(L,4)}/>
+    <ellipse cx="0" cy="56" rx="42" ry="13" fill="#FF8FA3" ${O(L,4)}/><ellipse cx="0" cy="53" rx="20" ry="5" fill="#5FD3E0" ${O(L,3)}/>
+    <path d="M-34 50 l8 12 M34 50 l-8 12 M-10 44 v-2 M10 44 v-2" fill="none" ${O('#fff',5)}/>
+    ${hoop(.98,0,L)}
+  </g></g>
+  ${crab}
+  ${dots([180,486,70,400,120,170,204,248],9,L)}
+  ${spinRing(180,548,44,L)}${ball(180,548,44,L)}
+  ${ballsLeft(t,2)}${topBar(t)}`);
+}
+function sceneC(){
+  const L='#241B5A',t={L,band:'#7C5CE0',kinds:['cat','bunny'],cols:['#FFD6E8','#FFF3B0','#BFD4FF'],level:15,got:2};
+  const r=rng(42);
+  let st='';
+  for(let i=0;i<38;i++){const x=r()*360,y=120+r()*230,q=r();st+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(1+q*1.8).toFixed(1)}" fill="#FFF8D6" opacity="${(.5+q*.5).toFixed(2)}"/>`}
+  const lc=['#FF8FA3','#FFD45C','#7FE0D0','#FF8FA3','#FFD45C','#7FE0D0','#FF8FA3'];
+  let lan='';
+  lc.forEach((c,i)=>{const tt=(i+.5)/7,x=-10+380*tt,y=150+44*4*tt*(1-tt);lan+=`<circle cx="${x.toFixed(0)}" cy="${(y+16).toFixed(0)}" r="20" fill="${c}" opacity=".28"/><rect x="${(x-9).toFixed(0)}" y="${(y+4).toFixed(0)}" width="18" height="24" rx="8" fill="${c}" ${O(L,2.6)}/>`});
+  const ghost=(x,y,c,d)=>`<g transform="translate(${x} ${y})"><g class="bob" style="animation-delay:${d}s">
+  <circle r="34" fill="${c}" opacity=".25"/>
+  <path d="M-20 -8 Q-20 -30 0 -30 Q20 -30 20 -8 V18 Q14 26 8 18 Q0 26 -8 18 Q-14 26 -20 18 Z" fill="${c}" ${O(L,3.2)}/>
+  <rect x="-10" y="-38" width="20" height="9" rx="4.5" fill="#FF6B81" ${O(L,2.6)}/>
+  <circle cx="-7" cy="-8" r="2.8" fill="${L}"/><circle cx="7" cy="-8" r="2.8" fill="${L}"/><path d="M-4 0 Q0 5 4 0" fill="none" ${O(L,2.2)}/>
+  </g></g>`;
+  return wrap(`<rect width="360" height="640" fill="url(#sky3)"/>${st}
+  <circle cx="286" cy="236" r="56" fill="#FFF3B0" opacity=".22"/><circle cx="286" cy="236" r="38" fill="#FFF3B0" ${O(L,3.5)}/>
+  <path d="M272 232 q5 5 10 0 M292 232 q5 5 10 0 M282 246 q5 4 10 0" fill="none" ${O(L,2.4)}/><ellipse cx="268" cy="243" rx="5" ry="3" fill="#FF8FA3" opacity=".7"/><ellipse cx="306" cy="243" rx="5" ry="3" fill="#FF8FA3" opacity=".7"/>
+  <path d="M-10 150 Q180 238 370 150" fill="none" ${O(L,3)}/>${lan}
+  <path d="M-10 400 Q40 330 100 372 Q150 320 215 368 Q280 326 370 384 V420 H-10 Z" fill="#3D2F86"/>
+  <path d="M-10 650 V392 Q180 366 370 392 V650 Z" fill="#5B46B0" ${O(L,4)}/>
+  <path d="M70 650 L116 398 Q180 388 244 398 L290 650 Z" fill="#7560D0"/>
+  <ellipse cx="180" cy="458" rx="64" ry="16" fill="none" ${O('#D6C8FF',5)}/>
+  <path d="M116 398 Q180 388 244 398" fill="none" ${O('#D6C8FF',5)}/>
+  <circle cx="40" cy="500" r="4" fill="#FFE98A"/><circle cx="318" cy="470" r="4" fill="#FFE98A"/><circle cx="330" cy="560" r="3" fill="#FFE98A"/><circle cx="26" cy="580" r="3" fill="#FFE98A"/>
+  <g transform="translate(112 300)"><g class="bob">
+    <path d="M-20 -62 L-34 -118 M0 -68 L-4 -132 M22 -62 L30 -114" fill="none" ${O('#fff',2.4)} transform="rotate(-16)"/>
+    <g transform="rotate(-16)"><circle cx="-36" cy="-132" r="17" fill="#FF8FA3" ${O(L,3)}/><circle cx="32" cy="-128" r="17" fill="#7FE0D0" ${O(L,3)}/><circle cx="-4" cy="-148" r="19" fill="#FFD45C" ${O(L,3)}/></g>
+    ${hoop(1.05,-16,L)}
+  </g></g>
+  ${ghost(232,372,'#FFE98A',0)}${ghost(292,452,'#FFB3C7',.7)}
+  ${dots([180,486,330,440,220,150,122,280],9,L)}
+  ${spinRing(180,548,44,L)}${ball(180,548,44,L)}
+  ${ballsLeft(t,3)}${topBar(t)}`);
+}
+function sceneD(){
+  const L='#5A2F4A',t={L,band:'#3FB8AF',kinds:['bear','chick','cat'],cols:['#FFE3B8','#FFF3B0','#FFFFFF'],level:23,got:1};
+  const r=rng(7);
+  let back='',front='';
+  for(let i=0;i<9;i++){const w=34+r()*18,h=60+r()*90,x=i*42-12;back+=`<rect x="${x.toFixed(0)}" y="${(372-h).toFixed(0)}" width="${w.toFixed(0)}" height="${(h+20).toFixed(0)}" rx="12" fill="#FF9E9E" opacity=".75"/>`}
+  for(let i=0;i<7;i++){const w=44+r()*20,h=34+r()*56,x=i*56-18;front+=`<rect x="${x.toFixed(0)}" y="${(376-h).toFixed(0)}" width="${w.toFixed(0)}" height="${(h+20).toFixed(0)}" rx="13" fill="#C06C9B"/>`;
+    for(let k=0;k<3;k++){if(r()>.35)front+=`<rect x="${(x+9+k*13).toFixed(0)}" y="${(376-h+12).toFixed(0)}" width="8" height="10" rx="3" fill="#FFE9A8"/>`}}
+  const mill=`<g transform="translate(182 424)">
+  <rect x="-6" y="0" width="12" height="62" rx="6" fill="#fff" ${O(L,3.5)}/>
+  <g class="turn">${[0,90,180,270].map((a,i)=>`<path d="M0 0 Q6 -30 26 -44 Q34 -22 0 0 Z" fill="${i%2?'#FFD45C':'#FF8FA3'}" ${O(L,3.2)} transform="rotate(${a})"/>`).join('')}<circle r="46" fill="none"/></g>
+  <circle r="7" fill="#fff" ${O(L,3)}/></g>`;
+  return wrap(`<rect width="360" height="640" fill="url(#sky4)"/>
+  <circle cx="180" cy="322" r="96" fill="#FFF6C8" opacity=".5"/><circle cx="180" cy="322" r="66" fill="#FFF0A8"/>
+  ${cloud(70,186,.8,'#FFE3D0',.9)}${cloud(296,230,.6,'#FFE3D0',.8)}
+  ${back}${front}
+  <path d="M-10 650 V384 H370 V650 Z" fill="#5CC2C0" ${O(L,4)}/>
+  <path d="M70 650 L112 394 H248 L290 650 Z" fill="#8FDDD6"/>
+  <ellipse cx="180" cy="474" rx="66" ry="17" fill="none" ${O('#fff',5)}/>
+  <rect x="-10" y="366" width="380" height="24" rx="12" fill="#FFF5E1" ${O(L,4)}/>
+  <rect x="26" y="288" width="42" height="46" rx="14" fill="#FFC46B" ${O(L,3.5)}/><path d="M34 334 V368 M60 334 V368" fill="none" ${O(L,4)}/><path d="M24 290 Q47 268 70 290" fill="#FF8FA3" ${O(L,3.5)}/>
+  <rect x="40" y="222" width="280" height="14" rx="7" fill="#fff" ${O(L,4)}/><path d="M48 236 V366 M312 236 V366" fill="none" ${O(L,9)}/><path d="M48 236 V366 M312 236 V366" fill="none" ${O('#fff',4)}/>
+  <path d="M96 250 l-11 9 l11 9 M264 250 l11 9 l-11 9" fill="none" ${O('#fff',5)}/>
+  <g transform="translate(180 300)"><g class="slide">
+    <rect x="-18" y="-80" width="36" height="20" rx="10" fill="#FFD45C" ${O(L,3.5)}/>
+    ${hoop(1,0,L)}
+  </g></g>
+  ${mill}
+  ${dots([180,486,40,430,70,190,168,282],9,L)}
+  ${spinRing(180,548,44,L)}${ball(180,548,44,L)}
+  ${ballsLeft(t,1)}${topBar(t)}`);
+}
+const cards=[
+  {k:'A',name:'云朵糖果岛',svg:sceneA,mood:'彩虹、棉花糖云、飘在空中的小草岛。最甜最软，年龄感最低，一眼就是给小朋友也能玩的游戏。',shows:'这张演示：固定篮筐加新手引导，球向右弯着进。',chips:['#9FDCFF','#A6E8B4','#FFE39A','#FF9EC4','#5A3E7A']},
+  {k:'B',name:'夏日海滩',svg:sceneB,mood:'太阳、海浪、椰子树。清爽明亮，最大众，适合小红书上夏天感的封面图。',shows:'这张演示：篮筐坐着游泳圈左右漂，螃蟹在场上横着走挡球。',chips:['#6FD0F5','#5FD3E0','#FFE8B5','#FFC857','#3B4A7A']},
+  {k:'C',name:'星夜祭典',svg:sceneC,mood:'夜空、月亮、灯笼串、发光的小幽灵。二次元味最浓，氛围感最强，进球特效在暗色背景上最炸。',shows:'这张演示：气球吊着的歪篮筐，要绕过上下飘的灯笼幽灵。',chips:['#27246B','#7C5CE0','#C56BB7','#FFF3B0','#FF8FA3']},
+  {k:'D',name:'夕阳天台',svg:sceneD,mood:'放学后的教学楼天台，橘粉色晚霞和圆滚滚的城市。日系校园动画的感觉，最贴近篮球本身。',shows:'这张演示：篮筐挂在滑轨上来回跑，中间有一架转动的风车。',chips:['#FF9E9E','#FFE9B0','#C06C9B','#5CC2C0','#5A2F4A']}
+];
+document.getElementById('grid').innerHTML=cards.map(c=>`<article class="card">
+  <div class="phone">${c.svg()}</div>
+  <h2><span class="tag">${c.k}</span>${c.name}</h2>
+  <p>${c.mood}</p>
+  <p class="shows">${c.shows}</p>
+  <div class="chips">${c.chips.map(x=>`<i style="background:${x}"></i>`).join('')}</div>
+</article>`).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>转转投篮风格样例</title>
+<meta name="claude:search" content="转转投篮手机小游戏的五种美术风格样例：贴纸粗描边、黏土玩具、蜡笔绘本、纸艺剪纸、赛璐璐动漫。五张竖屏手机画面是同一个投篮场景和同一个构图，只换画法，用来挑选美术风格。也可以叫投篮小游戏画风对比、概念图、mockup。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Long+Cang&family=ZCOOL+QingKe+HuangYou&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EAF5FF;
+  --card:#FFFFFF;
+  --ink:#2D2A55;
+  --ink-soft:#6A6890;
+  --coral:#FF6B81;
+  --sun:#FFD45C;
+  --display:"ZCOOL KuaiLe","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.65;padding:28px 16px 56px}
+main{max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:6px;max-width:42em}
+h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:1.15;margin:0;text-wrap:balance}
+h1 span{color:var(--coral)}
+header p{margin:0;color:var(--ink-soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px}
+.card{display:flex;flex-direction:column;gap:12px;min-width:0}
+.phone{aspect-ratio:9/16;border-radius:34px;border:6px solid var(--ink);overflow:hidden;background:#fff;box-shadow:0 10px 0 rgba(45,42,85,.14)}
+.phone svg{display:block;width:100%;height:100%;font-family:var(--display)}
+.card h2{font-family:var(--display);font-weight:400;font-size:23px;line-height:1.2;margin:0;display:flex;align-items:center;gap:10px}
+.tag{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;font-size:20px;flex:none}
+.card p{margin:0}
+.how{color:var(--ink-soft);font-size:13.5px}
+.common{background:var(--card);border:3px solid var(--ink);border-radius:26px;padding:18px 22px;display:flex;flex-direction:column;gap:6px}
+.common h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0}
+.common ul{margin:0;padding-left:1.2em;max-width:46em}
+.spin,.hop{transform-box:fill-box;transform-origin:center}
+.spin{animation:spin 2.6s linear infinite}
+.hop{animation:hop .55s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes hop{to{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:reduce){.spin,.hop{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M1 1 L9 5 L1 9 Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></marker>
+    <filter id="fClay" x="-30%" y="-30%" width="160%" height="175%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/>
+      <feOffset in="b" dx="-5" dy="-7" result="o1"/>
+      <feComposite in="SourceAlpha" in2="o1" operator="out" result="sh"/>
+      <feFlood flood-color="#6A2C7A" flood-opacity=".42"/><feComposite in2="sh" operator="in" result="shc"/>
+      <feOffset in="b" dx="5" dy="7" result="o2"/>
+      <feComposite in="SourceAlpha" in2="o2" operator="out" result="hl"/>
+      <feFlood flood-color="#fff" flood-opacity=".5"/><feComposite in2="hl" operator="in" result="hlc"/>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b2"/><feOffset in="b2" dy="8" result="o3"/>
+      <feFlood flood-color="#3B2A6A" flood-opacity=".3"/><feComposite in2="o3" operator="in" result="ds"/>
+      <feMerge><feMergeNode in="ds"/><feMergeNode in="SourceGraphic"/><feMergeNode in="shc"/><feMergeNode in="hlc"/></feMerge>
+    </filter>
+    <filter id="fCel" x="-10%" y="-10%" width="120%" height="120%">
+      <feOffset in="SourceAlpha" dx="-5" dy="-6" result="o"/>
+      <feComposite in="SourceAlpha" in2="o" operator="out" result="sh"/>
+      <feFlood flood-color="#2B2A8C" flood-opacity=".26"/><feComposite in2="sh" operator="in" result="shc"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shc"/></feMerge>
+    </filter>
+    <filter id="fPaper" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="b"/><feOffset in="b" dx="1" dy="4" result="o"/>
+      <feFlood flood-color="#33274D" flood-opacity=".38"/><feComposite in2="o" operator="in" result="ds"/>
+      <feMerge><feMergeNode in="ds"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="fCrayon" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="2" seed="9" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.15" result="ga"/>
+      <feComposite in="d" in2="ga" operator="in"/>
+    </filter>
+    <filter id="fGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="2"/>
+      <feColorMatrix type="matrix" values=".3 0 0 0 .78  .3 0 0 0 .78  .3 0 0 0 .78  0 0 0 0 1"/>
+    </filter>
+  </defs>
+</svg>
+<main>
+  <header>
+    <h1>转转投篮 <span>风格样例</span></h1>
+    <p>五张图是同一个场景、同一个构图，只换画法。每种都是代码实时画出来的，选中哪个，游戏里就是哪个质感。告诉我字母就行。</p>
+  </header>
+  <section class="grid" id="grid"></section>
+  <section class="common">
+    <h2>怎么看这五张</h2>
+    <ul>
+      <li>场景、关卡、配色之后都能再换，现在只需要决定画法：有没有描边、有没有体积感、有没有手绘纹理。</li>
+      <li>C 的蜡笔纹理实时计算比较重，样例里先放静止画面，游戏里会用预先烘好的贴图来保证流畅。其余四张的球和观众在动。</li>
+    </ul>
+  </section>
+</main>
+<script>
+function shade(hex,a){
+  const n=parseInt(hex.slice(1),16),t=a<0?0:255,k=Math.abs(a);
+  return '#'+[n>>16,n>>8&255,n&255].map(v=>Math.round(v+(t-v)*k).toString(16).padStart(2,'0')).join('');
+}
+function rng(seed){let s=seed;return()=>(s=(s*1664525+1013904223)%4294967296)/4294967296}
+function arc(x,y,R,a1,a2){
+  const p=a=>[x+R*Math.cos(a*Math.PI/180),y+R*Math.sin(a*Math.PI/180)];
+  const [x1,y1]=p(a1),[x2,y2]=p(a2);
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+const J='stroke-linecap="round" stroke-linejoin="round"';
+function scene(S){
+  const F=S.filter?`filter="url(#${S.filter})"`:'';
+  const st=(fill,w=1)=>S.stroke?`stroke="${S.stroke==='self'?shade(fill,-.42):S.stroke}" stroke-width="${S.sw*w}" ${J}`:'';
+  const r=(tag,attrs,fill,w=1)=>`<${tag} ${attrs} fill="${fill}" ${st(fill,w)}/>`;
+  const s=(tag,attrs,fill,w=1)=>`<${tag} ${attrs} fill="${fill}" ${st(fill,w)} ${F}/>`;
+  const g=(inner,attrs='')=>`<g ${attrs} ${F}>${inner}</g>`;
+  const hard=S.stroke&&S.stroke!=='self';
+  const ln=(d,col,w)=>(hard?`<path d="${d}" fill="none" stroke="${S.ink}" stroke-width="${w+2.6}" ${J} opacity=".3"/>`:'')+`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" ${J}/>`;
+  const anim=c=>S.anim?`class="${c}"`:'';
+  const ink=S.ink;
+  const cloudD='M-38 20 a14 14 0 0 1 2 -27 a22 22 0 0 1 42 -10 a18 18 0 0 1 30 14 a12 12 0 0 1 -2 23 Z';
+  const cloud=(x,y,k)=>s('path',`d="${cloudD}" transform="translate(${x} ${y}) scale(${k})"`,S.cloud,.8);
+  const ell=(cx,cy,rx,ry)=>`M${cx-rx} ${cy} a${rx} ${ry} 0 1 0 ${rx*2} 0 a${rx} ${ry} 0 1 0 ${-rx*2} 0`;
+
+  let o=`<defs><linearGradient id="sky${S.k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S.sky[0]}"/><stop offset="1" stop-color="${S.sky[1]}"/></linearGradient></defs>`;
+  o+=`<rect width="360" height="640" fill="url(#sky${S.k})"/>`;
+  if(S.k==='E'){
+    o+=`<circle cx="300" cy="170" r="60" fill="#fff" opacity=".25"/><circle cx="300" cy="170" r="26" fill="#fff"/>`;
+    o+=s('path','d="M-30 330 a40 40 0 0 1 30 -70 a50 50 0 0 1 86 -34 a44 44 0 0 1 70 40 a36 36 0 0 1 20 64 Z"',S.cloud,.8);
+    o+=s('path','d="M230 350 a30 30 0 0 1 24 -52 a40 40 0 0 1 70 -20 a36 36 0 0 1 60 40 V350 Z"',S.cloud,.8);
+  }else{
+    o+=s('circle','cx="296" cy="176" r="30"',S.sun);
+    o+=cloud(64,226,1.1)+cloud(250,262,.75)+cloud(128,300,.55);
+  }
+  o+=s('path','d="M-20 440 V392 Q40 296 112 350 Q164 298 232 348 Q300 292 380 366 V440 Z"',S.hillA);
+  o+=s('path','d="M-20 450 V414 Q70 326 152 370 Q250 318 380 388 V450 Z"',S.hillB);
+  o+=s('path','d="M-14 664 L18 384 Q180 354 342 384 L374 664 Z"',S.ground);
+  o+=s('path','d="M64 664 L110 398 Q180 386 250 398 L296 664 Z"',S.court);
+  o+=ln(ell(180,462,64,17),S.line,5);
+  o+=s('rect','x="172" y="246" width="16" height="146" rx="8"',S.post);
+  const net='M-27 4 L-16 40 M-9 10 L-6 42 M9 10 L6 42 M27 4 L16 40 M-22 22 H22 M-17 38 H17';
+  const HT='transform="translate(180 250) scale(1.12)"';
+  o+=g(r('rect','x="-44" y="-66" width="88" height="60" rx="15"',S.board,1.1)+`<rect x="-17" y="-41" width="34" height="27" rx="8" fill="none" stroke="${S.inner}" stroke-width="4" ${J}/>`,HT);
+  o+=`<g ${HT}>${ln(net,S.net,3)}</g>`;
+  o+=g((hard?`<path d="${ell(0,2,30,9)}" fill="none" stroke="${ink}" stroke-width="10"/>`:'')+`<path d="${ell(0,2,30,9)}" fill="none" stroke="${S.rim}" stroke-width="${hard?5.5:7}"/>`,HT);
+
+  let dd='';
+  const P=[180,486,296,424,290,150,188,228];
+  for(let i=1;i<=9;i++){
+    const t=i/10,u=1-t;
+    const x=u*u*u*P[0]+3*u*u*t*P[2]+3*u*t*t*P[4]+t*t*t*P[6],y=u*u*u*P[1]+3*u*u*t*P[3]+3*u*t*t*P[5]+t*t*t*P[7];
+    dd+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(7-4*t).toFixed(1)}" fill="${S.dot}" ${S.stroke?`stroke="${hard?ink:shade(S.dot,-.4)}" stroke-width="1.6" stroke-opacity=".5"`:''}/>`;
+  }
+  o+=g(dd);
+  if(S.k==='E'){
+    o+=`<path d="M84 520 q-30 10 -52 40 M96 566 q-26 4 -50 26 M276 514 q30 8 54 36 M268 572 q24 6 46 28" fill="none" stroke="#fff" stroke-width="4" ${J} opacity=".9"/>`;
+    o+=`<path d="M250 190 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 l12 -4 Z M108 214 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 Z" fill="#fff"/>`;
+  }
+  const R=61;
+  o+=`<path d="${arc(180,548,R,-155,-35)} ${arc(180,548,R,25,145)}" fill="none" stroke="${ink}" stroke-width="11" ${J} opacity=".3"/>`;
+  o+=g(`<path d="${arc(180,548,R,-155,-35)}" fill="none" stroke="#fff" stroke-width="6" ${J} marker-end="url(#ah)"/><path d="${arc(180,548,R,25,145)}" fill="none" stroke="#fff" stroke-width="6" ${J} marker-end="url(#ah)"/>`);
+  const b=44;
+  o+=`<ellipse cx="180" cy="${548+b+8}" rx="${b*.8}" ry="${b*.16}" fill="${ink}" opacity=".18"/>`;
+  o+=`<g transform="translate(180 548)" ${F}><g ${anim('spin')}>
+    ${r('circle',`r="${b}"`,S.ball,1.2)}
+    <path d="M${-b*.95} 0 H${b*.95} M${-b*.7} ${-b*.66} Q0 ${-b*.12} ${b*.7} ${-b*.66} M${-b*.7} ${b*.66} Q0 ${b*.12} ${b*.7} ${b*.66}" fill="none" stroke="${S.seam}" stroke-width="3.2" ${J}/>
+    ${S.gloss?`<ellipse cx="${-b*.42}" cy="${-b*.5}" rx="${b*.24}" ry="${b*.12}" fill="#fff" opacity=".6" transform="rotate(-32 ${-b*.42} ${-b*.5})"/>`:''}
+    <circle cx="${-b*.3}" cy="1" r="4" fill="${ink}"/><circle cx="${b*.3}" cy="1" r="4" fill="${ink}"/>
+    <path d="M-6 9 Q0 18 6 9" fill="none" stroke="${ink}" stroke-width="3" ${J}/>
+    <ellipse cx="${-b*.52}" cy="10" rx="6" ry="3.6" fill="${S.blush}" opacity=".75"/><ellipse cx="${b*.52}" cy="10" rx="6" ry="3.6" fill="${S.blush}" opacity=".75"/>
+  </g></g>`;
+  const big=S.k==='C';
+  o+=s('rect','x="236" y="562" width="112" height="34" rx="17"',S.board,.85);
+  o+=`<text x="292" y="${big?586:585}" text-anchor="middle" font-size="${big?21:17}" fill="${ink}">按住转一转</text>`;
+  let balls='';
+  for(let i=0;i<3;i++)balls+=r('circle',`cx="${26+i*24}" cy="612" r="9"`,S.ball,.75);
+  o+=g(balls);
+
+  const rr=rng(31);
+  let conf='';
+  for(let i=0;i<24;i++){
+    const x=(rr()*360).toFixed(0),y=(116+rr()*84).toFixed(0),c=S.conf[i%S.conf.length],a=(rr()*180).toFixed(0);
+    conf+=i%2?`<rect x="${x}" y="${y}" width="9" height="5" rx="2.5" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`:`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
+  }
+  o+=conf;
+  o+=s('path','d="M-8 -8 H368 V98 Q180 126 -8 98 Z"',S.band);
+  const pal=(x,col,bunny,d)=>{
+    const ears=bunny?r('ellipse','cx="-8" cy="-31" rx="5.5" ry="14"',col,.75)+r('ellipse','cx="8" cy="-31" rx="5.5" ry="14"',col,.75):r('circle','cx="-13" cy="-18" r="7"',col,.75)+r('circle','cx="13" cy="-18" r="7"',col,.75);
+    return `<g transform="translate(${x} 90)"><g ${anim('hop')} style="animation-delay:${d}s"><g transform="scale(.9)" ${F}>
+    ${r('ellipse','cx="-21" cy="-12" rx="5" ry="10" transform="rotate(-28 -21 -12)"',col,.75)}${r('ellipse','cx="21" cy="-12" rx="5" ry="10" transform="rotate(28 21 -12)"',col,.75)}
+    ${ears}${r('rect','x="-18" y="-21" width="36" height="44" rx="18"',col,.75)}
+    <circle cx="-7" cy="-5" r="2.7" fill="${ink}"/><circle cx="7" cy="-5" r="2.7" fill="${ink}"/>
+    <path d="M-5 2 Q0 12 5 2 Z" fill="${S.blush}" stroke="${ink}" stroke-width="1.6" ${J}/>
+    <ellipse cx="-12" cy="2" rx="3.6" ry="2.2" fill="${S.blush}" opacity=".75"/><ellipse cx="12" cy="2" rx="3.6" ry="2.2" fill="${S.blush}" opacity=".75"/>
+    </g></g></g>`;
+  };
+  [30,76,284,330].forEach((x,i)=>{o+=pal(x,S.pals[i%S.pals.length],i%2===0,(i*.13).toFixed(2))});
+  o+=s('rect','x="12" y="13" width="92" height="32" rx="16"',S.board,.85);
+  o+=`<text x="58" y="${big?37:36}" text-anchor="middle" font-size="${big?22:18}" fill="${ink}">第 1 关</text>`;
+  let stars='';
+  for(let i=0;i<3;i++){
+    let p='';
+    for(let j=0;j<10;j++){const a=(-90+36*j)*Math.PI/180,q=j%2?5.7:11;p+=(j?'L':'M')+(280+i*26+q*Math.cos(a)).toFixed(1)+' '+(29+q*Math.sin(a)).toFixed(1)}
+    stars+=r('path',`d="${p}Z"`,S.accent,.7);
+  }
+  o+=g(stars);
+  const tStroke=S.stroke?`stroke="${hard?S.stroke:shade(S.accent,-.5)}" stroke-width="${hard?7:5}" stroke-linejoin="round" paint-order="stroke"`:'';
+  o+=`<text x="180" y="88" text-anchor="middle" font-size="${big?50:40}" fill="${S.accent}" ${tStroke} ${F}>好球！</text>`;
+
+  let body=S.sceneFilter?`<rect width="360" height="640" fill="${S.paper}"/><g filter="url(#${S.sceneFilter})">${o}</g>`:o;
+  if(S.grain)body+=`<rect width="360" height="640" filter="url(#fGrain)" opacity="${S.grain}" style="mix-blend-mode:multiply"/>`;
+  return `<svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" role="img" style="font-family:${S.font}">${body}</svg>`;
+}
+const KL="'ZCOOL KuaiLe','Noto Sans SC',sans-serif";
+const CF=['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'];
+const styles=[
+  {k:'A',name:'贴纸粗描边',stroke:'#5A3E7A',sw:3.5,filter:null,anim:true,gloss:true,font:KL,
+   sky:['#9FDCFF','#FFF4D6'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#CDEFC4',hillB:'#B4E9D0',ground:'#A6E8B4',court:'#FFE39A',line:'#FFFFFF',post:'#FFFFFF',board:'#FFFFFF',inner:'#FF8FA3',rim:'#FF5A6E',net:'#FFFFFF',dot:'#FFFFFF',ball:'#FF9F43',seam:'#E2701F',ink:'#5A3E7A',blush:'#FF6B81',band:'#FF9EC4',pals:['#FFFFFF','#FFE08A','#BFE9FF'],accent:'#FFD45C',conf:CF,
+   mood:'平涂色块加一圈深色粗线，像一张张贴纸。最清楚、最醒目，缩成小图标也认得出来，是这类小游戏最常见的画法。',how:'特点：有描边，无体积，无纹理。'},
+  {k:'B',name:'黏土玩具',stroke:null,sw:0,filter:'fClay',anim:true,gloss:false,font:KL,
+   sky:['#8FD3FF','#EAF8FF'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#BDE8A6',hillB:'#8FDBB8',ground:'#9BE08E',court:'#FFD27A',line:'#FFF6DC',post:'#F1ECFF',board:'#FFFFFF',inner:'#FF7FA0',rim:'#FF5A6E',net:'#FFFFFF',dot:'#FFFFFF',ball:'#FF9838',seam:'#D9631A',ink:'#4A3560',blush:'#FF5F86',band:'#FF8FB8',pals:['#FFFFFF','#FFD86B','#9FD8FF'],accent:'#FFE066',conf:CF,
+   mood:'没有描边，每个东西都鼓鼓的，有高光、暗面和落在地上的影子，像软陶或者扭蛋玩具。看起来最想捏一把，转球时的立体感最强。',how:'特点：无描边，有体积和光影，无纹理。'},
+  {k:'C',name:'蜡笔绘本',stroke:'self',sw:3,filter:null,sceneFilter:'fCrayon',paper:'#FBF3E2',grain:.55,anim:false,gloss:false,font:"'Long Cang','ZCOOL KuaiLe','Noto Sans SC',sans-serif",
+   sky:['#BFE0EA','#FBF0DA'],sun:'#F6D36B',cloud:'#FFFDF6',hillA:'#CBDBA2',hillB:'#A9CBA4',ground:'#B5D58F',court:'#F3D58C',line:'#FFFBEF',post:'#F7EFE0',board:'#FFFDF6',inner:'#E98A8A',rim:'#E26A5E',net:'#9A8570',dot:'#FFFDF6',ball:'#F0934A',seam:'#B8602A',ink:'#5B4636',blush:'#E9797A',band:'#F2A7A0',pals:['#FFFDF6','#F6D987','#BFD9E8'],accent:'#F7D25E',conf:['#E98A8A','#F6D36B','#8CC7B5','#9DB3E0','#FFFDF6'],
+   mood:'线条歪歪的、颜色涂不满、底下透出纸的颗粒，像小朋友的图画本。最温柔最有手作感，和别的小游戏区分度最高。',how:'特点：同色系细描边，手抖的边缘，蜡笔和纸张纹理。'},
+  {k:'D',name:'纸艺剪纸',stroke:null,sw:0,filter:'fPaper',grain:.4,anim:true,gloss:false,font:KL,
+   sky:['#BFE3F2','#E3F2EE'],sun:'#F8DC8A',cloud:'#FBFAF5',hillA:'#B7DDB0',hillB:'#8CCDB0',ground:'#7FC59A',court:'#F6D48B',line:'#FBFAF5',post:'#EFE7DA',board:'#FBFAF5',inner:'#F28D8D',rim:'#EC6A5C',net:'#FBFAF5',dot:'#FBFAF5',ball:'#F59A4A',seam:'#C96A2A',ink:'#4B4460',blush:'#EE7B8C',band:'#F5A3B5',pals:['#FBFAF5','#F8DC8A','#B9DDF2'],accent:'#FBE08A',conf:['#F28D8D','#F8DC8A','#8CCDB0','#A9B8E8','#FBFAF5'],
+   mood:'每个东西都是一片剪下来的彩纸，一层一层叠起来，靠纸片之间的投影分出前后。干净、文艺，像立体书。',how:'特点：无描边，平面色块，层叠投影，轻微纸纹。'},
+  {k:'E',name:'赛璐璐动漫',stroke:'#2B2A5C',sw:1.8,filter:'fCel',anim:true,gloss:true,font:"'ZCOOL QingKe HuangYou','ZCOOL KuaiLe','Noto Sans SC',sans-serif",
+   sky:['#2F7FE8','#A8E0FF'],sun:'#FFFFFF',cloud:'#FFFFFF',hillA:'#7BD3A0',hillB:'#4FBF8F',ground:'#6CD07A',court:'#FFC766',line:'#FFFFFF',post:'#E9ECFF',board:'#FFFFFF',inner:'#FF6B8B',rim:'#FF4F5E',net:'#FFFFFF',dot:'#FFFFFF',ball:'#FF8A2A',seam:'#B3470F',ink:'#2B2A5C',blush:'#FF5A7A',band:'#FF6FA8',pals:['#FFFFFF','#FFE066','#A8D8FF'],accent:'#FFE600',conf:['#FF4F7A','#FFE600','#3FE0C5','#FFFFFF','#8FA8FF'],
+   mood:'细线稿加一块硬边阴影，高饱和的夏日蓝天和大朵积雨云，还有速度线和闪光。最像日本动画的截图，热血感最强。',how:'特点：细描边，两段式硬阴影，高饱和，带速度线。'}
+];
+document.getElementById('grid').innerHTML=styles.map(c=>`<article class="card">
+  <div class="phone">${scene(c)}</div>
+  <h2><span class="tag">${c.k}</span>${c.name}</h2>
+  <p>${c.mood}</p>
+  <p class="how">${c.how}</p>
+</article>`).join('');
+</script>
+</body>
+</html>
