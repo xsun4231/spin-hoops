@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
-const DW=360,CAMY=1.6,CAMZ=-3.2,G=14,BR=0.25,CR=0.19,RR=0.55,ELEV=62*Math.PI/180,TAU=Math.PI*2;
-const START=[0,0.35,0],CURVE=6.5,AIM=8,SPINMAX=18.85,INK='#4A3470';
+const DW=360,CAMY=1.6,CAMZ=-3.2,G=14,BR=0.25,RT=0.06,RR=0.55,ELEV=62*Math.PI/180,TAU=Math.PI*2;
+const START=[0,0.35,0],CURVE=4,AIM=8,SPINMAX=18.85,INK='#4A3470';
 function clampStar(v){v=v|0;return v<0?0:v>3?3:v}
 const FONT='"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif';
 const TH=[
@@ -13,8 +13,8 @@ const TH=[
 const LV=[
   {t:0,h:{x:0,y:2.9,z:6.5},tip:'按住篮球，向上一甩',hint:'flick'},
   {t:0,h:{x:1.1,y:3,z:7},tip:'往哪边甩，球就往哪边飞',hint:'flick'},
-  {t:0,h:{x:0,y:3,z:7},obs:[{f:.5,r:.42}],tip:'按住画圈转几圈，再对准篮筐甩',hint:'spin'},
-  {t:0,h:{x:-1,y:3.2,z:8},obs:[{f:.5,r:.45}],tip:'顺时针转从右边绕，逆时针从左边绕',hint:'spin'},
+  {t:0,h:{x:0,y:3,z:7},obs:[{f:.5,r:.42}],tip:'画圈让球转起来，往篮筐左边甩，球会往右拐回来',hint:'spin'},
+  {t:0,h:{x:-1,y:3.2,z:8},obs:[{f:.5,r:.45}],tip:'顺时针转球往右拐，逆时针转球往左拐',hint:'spin'},
   {t:1,h:{x:0,y:3,z:7,mx:1,sp:.7},tip:'篮筐会动，看准再甩'},
   {t:1,h:{x:0,y:3,z:7.5},obs:[{f:.5,r:.5,mx:1.2,sp:1.6}]},
   {t:1,h:{x:.8,y:3.1,z:7,tilt:18},tip:'篮筐歪了，照样能进'},
@@ -284,7 +284,7 @@ function startLevel(i){
     if(o.mill){const m={x:cx,y:cy,z,R:o.R,n:o.mill,sp:o.sp};MILLS.push(m);for(let k=0;k<o.mill;k++)OB.push({mill:m,i:k,r:o.r,z0:z,p:[cx,cy,z],hit:0})}
     else OB.push({d:o,bx:cx,by:cy,r:o.r,z0:z,p:[cx,cy,z],hit:0});
   });
-  moveWorld();bakeLevel();
+  moveWorld();netReset();bakeLevel();
 }
 function moveWorld(){
   const h=lv.h,sp=h.sp||0;
@@ -296,8 +296,8 @@ function moveWorld(){
 }
 function launch(v,phi,s){
   if(shot||left<=0||done)return false;
-  const vh=v*Math.cos(ELEV),ax=-CURVE*s;
-  shot={p:START.slice(),v:[vh*Math.tan(phi)-ax*lv.h.z/vh/2,v*Math.sin(ELEV),vh],s,ax,t:0,b:0,touched:false,scored:false,st:0,rot:hand.rot,ph:null,trail:[]};
+  const vh=v*Math.cos(ELEV);
+  shot={p:START.slice(),v:[vh*Math.tan(phi),v*Math.sin(ELEV),vh],s,mg:CURVE*s/vh,w:s?s*SPINMAX*1.3:6,t:0,b:0,touched:false,scored:false,st:0,rot:hand.rot,ph:null,trail:[]};
   left--;thrown++;sfx.throw();
   return true;
 }
@@ -319,8 +319,8 @@ function goal(b){
 function stepShot(b,dt){
   b.t+=dt;
   b.v[1]-=G*dt;
-  if(!b.scored&&b.b===0)b.v[0]+=b.ax*dt;
   const p=b.p,v=b.v;
+  if(!b.scored&&b.mg){const ax=b.mg*v[2],az=-b.mg*v[0];v[0]+=ax*dt;v[2]+=az*dt}
   p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt;
   const ct=Math.cos(HP.tilt),sn=Math.sin(HP.tilt);
   const rx=p[0]-HP.x,ry=p[1]-HP.y,rz=p[2]-HP.z;
@@ -329,26 +329,73 @@ function stepShot(b,dt){
   if(!b.scored){
     if(b.ph!==null&&b.ph>0&&h<=0&&rad<RR&&(-v[0]*sn+v[1]*ct)<0)goal(b);
     else if(rad>.001){
-      const qu=pu/rad*RR,qw=pw/rad*RR,du=pu-qu,dw=pw-qw,dist=Math.hypot(du,h,dw),lim=CR+.045;
+      const qu=pu/rad*RR,qw=pw/rad*RR,du=pu-qu,dw=pw-qw,dist=Math.hypot(du,h,dw),lim=BR+RT;
       if(dist<lim&&dist>.0001){
         const nu=du/dist,nh=h/dist,nw=dw/dist,nx=nu*ct-nh*sn,ny=nu*sn+nh*ct,nz=nw,vn=v[0]*nx+v[1]*ny+v[2]*nz;
-        if(vn<0){v[0]-=1.5*vn*nx;v[1]-=1.5*vn*ny;v[2]-=1.5*vn*nz;if(!b.touched||vn<-2){sfx.rim();rimS=1}b.touched=true}
+        if(vn<0){v[0]-=1.5*vn*nx;v[1]-=1.5*vn*ny;v[2]-=1.5*vn*nz;if(!b.touched||vn<-2){sfx.rim();rimS=1}b.touched=true;b.mg*=.5;b.w*=.6;netKick(nx,ny,nz,vn)}
         const ps=lim-dist;p[0]+=nx*ps;p[1]+=ny*ps;p[2]+=nz*ps;
       }
     }
     const bw=RR+.1;
-    if(v[2]>0&&pw>bw-CR&&pw<bw+.35&&Math.abs(pu)<.8&&h>.05&&h<1.15){v[2]=-v[2]*.55;p[2]=HP.z+bw-CR;b.touched=true;sfx.rim()}
+    if(v[2]>0&&pw>bw-BR&&pw<bw+.35&&Math.abs(pu)<.8+BR*.5&&h>-.1&&h<1.2){v[2]=-v[2]*.55;p[2]=HP.z+bw-BR;b.touched=true;b.mg=0;b.w*=.5;sfx.rim()}
   }
   b.ph=h;
   for(const o of OB){
     const dx=p[0]-o.p[0],dy=p[1]-o.p[1],dz=p[2]-o.p[2],d=Math.hypot(dx,dy,dz),lim=BR*.85+o.r;
     if(d<lim&&d>.0001){
       const nx=dx/d,ny=dy/d,nz=dz/d,vn=v[0]*nx+v[1]*ny+v[2]*nz;
-      if(vn<0){v[0]-=1.6*vn*nx;v[1]-=1.6*vn*ny;v[2]-=1.6*vn*nz;o.hit=1;sfx.boing();b.touched=true;b.ax*=.3}
+      if(vn<0){v[0]-=1.6*vn*nx;v[1]-=1.6*vn*ny;v[2]-=1.6*vn*nz;o.hit=1;sfx.boing();b.touched=true;b.mg*=.3;b.w*=.6}
       p[0]+=nx*(lim-d);p[1]+=ny*(lim-d);p[2]+=nz*(lim-d);
     }
   }
-  if(p[1]<BR&&v[1]<0){b.sq=1;p[1]=BR;v[1]=-v[1]*.55;v[0]*=.75;v[2]*=.75;b.b++;if(b.b<3)sfx.bounce()}
+  if(p[1]<BR&&v[1]<0){b.sq=1;b.mg=0;b.w*=.6;p[1]=BR;v[1]=-v[1]*.55;v[0]*=.75;v[2]*=.75;b.b++;if(b.b<3)sfx.bounce()}
+}
+const NC=12,NR=4,NL=.74,NH=1/120,NET={p:[],q:[],c:[],acc:0,still:0};
+function netAt(u,h,w){const ct=Math.cos(HP.tilt),sn=Math.sin(HP.tilt);return[HP.x+u*ct-h*sn,HP.y+u*sn+h*ct,HP.z+w]}
+function netRest(i,j){const a=(i+j*.5)*TAU/NC,r=RR*(1-.5*j/NR);return netAt(Math.cos(a)*r,-NL*j/NR,Math.sin(a)*r)}
+function netReset(){
+  NET.p=[];NET.q=[];NET.c=[];NET.acc=0;NET.still=0;
+  for(let j=0;j<=NR;j++)for(let i=0;i<NC;i++){const r=netRest(i,j);NET.p.push(r);NET.q.push(r.slice())}
+  const id=(i,j)=>j*NC+(i+NC)%NC,link=(a,b,k)=>{const A=NET.p[a],B=NET.p[b];NET.c.push([a,b,Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]),k])};
+  for(let j=0;j<NR;j++)for(let i=0;i<NC;i++){link(id(i,j),id(i,j+1),0);link(id(i,j),id(i-1,j+1),0)}
+  for(let j=1;j<=NR;j++)for(let i=0;i<NC;i++)link(id(i,j),id(i+1,j),1);
+}
+function netKick(nx,ny,nz,vn){
+  NET.still=0;
+  const k=Math.min(.03,-vn*.006);
+  for(let n=NC;n<NC*3;n++){const q=NET.q[n];q[0]+=nx*k;q[1]+=ny*k;q[2]+=nz*k}
+}
+function stepNet(dt,b){
+  const A=NET.p,Q=NET.q;if(!A.length)return;
+  const mv=!!(b||lv.h.sp||NET.still<240);
+  if(!mv)return;
+  for(let i=0;i<NC;i++){const r=netRest(i,0);A[i]=r;Q[i]=r.slice()}
+  const damp=Math.pow(.2,dt),g=G*.7*dt*dt;
+  for(let n=NC;n<A.length;n++){const p=A[n],q=Q[n];for(let a=0;a<3;a++){const v=(p[a]-q[a])*damp;q[a]=p[a];p[a]+=v}p[1]-=g}
+  const lim=BR+.035;let touch=0;
+  for(let it=0;it<4;it++){
+    for(const c of NET.c){
+      const P0=A[c[0]],P1=A[c[1]],dx=P1[0]-P0[0],dy=P1[1]-P0[1],dz=P1[2]-P0[2],d=Math.hypot(dx,dy,dz);
+      if(d<1e-6||(c[3]===0&&d<=c[2]))continue;
+      const f=(d-c[2])/d*(c[3]?.25:.5),w0=c[0]<NC?0:1,w1=1,s=f/(w0+w1);
+      P0[0]+=dx*s*w0;P0[1]+=dy*s*w0;P0[2]+=dz*s*w0;P1[0]-=dx*s;P1[1]-=dy*s;P1[2]-=dz*s;
+    }
+    if(b)for(let n=NC;n<A.length;n++){
+      const p=A[n],dx=p[0]-b.p[0],dy=p[1]-b.p[1],dz=p[2]-b.p[2],d=Math.hypot(dx,dy,dz);
+      if(d<lim&&d>1e-6){const s=(lim-d)/d;p[0]+=dx*s;p[1]+=dy*s;p[2]+=dz*s;if(it===0)touch++}
+    }
+  }
+  let ke=0;for(let n=NC;n<A.length;n++)ke+=Math.abs(A[n][0]-Q[n][0])+Math.abs(A[n][1]-Q[n][1])+Math.abs(A[n][2]-Q[n][2]);
+  NET.still=ke<1e-4?NET.still+1:0;
+  if(touch){const k=Math.pow(.25,dt*Math.min(1,touch/6));b.v[0]*=k;b.v[2]*=k;if(b.v[1]<0)b.v[1]*=Math.pow(.6,dt*Math.min(1,touch/6))}
+}
+function drawNet(front,k){
+  const A=NET.p;if(!A.length)return;
+  const pr=A.map(p=>P(p[0],p[1],p[2]));
+  const path=()=>{ctx.beginPath();for(const c of NET.c){if(c[3])continue;const z=(A[c[0]][2]+A[c[1]][2])/2;if((z<HP.z)!==front)continue;ctx.moveTo(pr[c[0]].x,pr[c[0]].y);ctx.lineTo(pr[c[1]].x,pr[c[1]].y)}};
+  ctx.lineCap='round';ctx.lineJoin='round';
+  path();ctx.lineWidth=Math.max(3.4,k*.085);ctx.strokeStyle=front?'rgba(74,52,112,.32)':'rgba(74,52,112,.22)';ctx.stroke();
+  path();ctx.lineWidth=Math.max(1.8,k*.045);ctx.strokeStyle=front?'#fff':'#ECE6F6';ctx.stroke();
 }
 function endShot(){
   shot=null;nextT=.15;
@@ -375,15 +422,21 @@ function update(dt){
     if(tk!==hand.tick){if(tk>hand.tick){sfx.tick(Math.min(1,Math.abs(hand.spin)/SPINMAX));buzz(6)}hand.tick=tk}
     if(Math.abs(hand.spin)>2.5&&Math.random()<dt*24){const a=Math.random()*TAU;parts.push({x:180+Math.cos(a)*(HR+12),y:BY+Math.sin(a)*(HR+12),vx:-Math.sin(a)*80*Math.sign(hand.spin),vy:Math.cos(a)*80*Math.sign(hand.spin),g:0,life:.35,t:0,c:'#FFFFFF',s:3,r:Math.random()*TAU,vr:9,k:5})}
   }else hand.rot+=dt*.6;
-  if(shot){
+  {
     const n=Math.max(1,Math.ceil(dt*240));
-    for(let i=0;i<n&&shot;i++){
-      stepShot(shot,dt/n);
-      const b=shot;
-      if((b.scored&&b.t-b.st>.8)||b.b>=2||b.t>5||b.p[2]>HP.z+5||Math.abs(b.p[0])>9)endShot();
+    for(let i=0;i<n;i++){
+      if(shot){
+        stepShot(shot,dt/n);
+        const b=shot;
+        if((b.scored&&b.t-b.st>.8)||b.b>=2||b.t>5||b.p[2]>HP.z+5||Math.abs(b.p[0])>9)endShot();
+      }
+      NET.acc+=dt/n;
+      while(NET.acc>=NH){NET.acc-=NH;stepNet(NH,shot)}
     }
-    if(shot&&shot.sq)shot.sq*=Math.pow(.004,dt);
-    if(shot){shot.rot+=(8+shot.s*10)*dt;const q=P(shot.p[0],shot.p[1],shot.p[2]);shot.trail.push([q.x,q.y,BR*q.k]);if(shot.trail.length>12)shot.trail.shift()}
+  }
+  if(shot){
+    if(shot.sq)shot.sq*=Math.pow(.004,dt);
+    if(shot){shot.rot+=shot.w*dt;const q=P(shot.p[0],shot.p[1],shot.p[2]);shot.trail.push([q.x,q.y,BR*q.k]);if(shot.trail.length>12)shot.trail.shift()}
   }
   if(done&&!shot){
     doneT+=dt;
@@ -434,6 +487,9 @@ function hoopBack(){
   ctx.beginPath();rrT(q.x-pw/2,q.y-k*.5,pw,g.y-q.y+k*.5,pw/2)(ctx);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.8;ctx.strokeStyle=INK;ctx.stroke();
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-HP.tilt+Math.sin(T*60)*rimS*.03);
   {const bp=1+netS*.05+.006*Math.sin(T*2.2);ctx.save();ctx.translate(0,-.6*k);ctx.scale(bp,bp);ctx.translate(0,.6*k);put(SP.board,0,0);ctx.restore()}
+  ctx.restore();
+  drawNet(false,k);
+  ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-HP.tilt+Math.sin(T*60)*rimS*.03);
   const rx=RR*k,ry=rx*.3;
   ctx.lineCap='round';
   ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,Math.PI,TAU);ctx.lineWidth=Math.max(5,k*.16);ctx.strokeStyle=INK;ctx.stroke();
@@ -441,17 +497,10 @@ function hoopBack(){
   ctx.restore();
 }
 function hoopFront(){
-  const q=P(HP.x,HP.y,HP.z),k=q.k,rx=RR*k,ry=rx*.3,len=rx*1.25*(1+netS*.45),wob=Math.sin(T*26)*netS*rx*.18;
+  const q=P(HP.x,HP.y,HP.z),k=q.k,rx=RR*k,ry=rx*.3;
+  drawNet(true,k);
   ctx.save();ctx.translate(q.x,q.y);ctx.rotate(-HP.tilt+Math.sin(T*60)*rimS*.03);
   ctx.lineCap='round';ctx.lineJoin='round';
-  const net=()=>{
-    ctx.beginPath();
-    for(let i=0;i<=5;i++){const a=Math.PI*i/5,x=Math.cos(a)*rx,y=Math.sin(a)*ry;ctx.moveTo(x,y);ctx.quadraticCurveTo(x*.8+wob*.5,len*.5,Math.cos(a)*rx*.55+wob,len+Math.sin(a)*ry*.55)}
-    ctx.moveTo(-rx*.8+wob*.5,len*.5);ctx.quadraticCurveTo(wob*.5,len*.5+ry*1.4,rx*.8+wob*.5,len*.5);
-    ctx.moveTo(-rx*.55+wob,len);ctx.quadraticCurveTo(wob,len+ry*1.1,rx*.55+wob,len);
-  };
-  net();ctx.lineWidth=Math.max(3.4,k*.085);ctx.strokeStyle='rgba(74,52,112,.32)';ctx.stroke();
-  net();ctx.lineWidth=Math.max(1.8,k*.045);ctx.strokeStyle='#fff';ctx.stroke();
   ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI);ctx.lineWidth=Math.max(5,k*.16);ctx.strokeStyle=INK;ctx.stroke();
   ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI);ctx.lineWidth=Math.max(2.6,k*.09);ctx.strokeStyle='#FF5A6E';ctx.stroke();
   ctx.restore();
@@ -535,12 +584,12 @@ function drawHand(){
   drawBall(x,y,HR,hand.rot,{face:hand.grab&&Math.abs(hand.spin)>9?'dizzy':ballFace,st:br});
   if(hand.grab&&Math.abs(hand.spin)>1.9){
     const d=hand.spin>0?1:-1;
-    txt(d>0?'从右边绕 ›':'‹ 从左边绕',x+d*4,y-HR-34,17,'#fff',5);
+    txt(d>0?'往右拐 ›':'‹ 往左拐',x+d*4,y-HR-34,17,'#fff',5);
   }
   if(!hand.grab&&lv.hint&&thrown===0){
     const u=(menuT%2.2)/2.2;let fx=180,fy=BY,a=1;
     if(lv.hint==='spin'&&u<.6){const an=u/.6*TAU*1.5-Math.PI/2;fx+=Math.cos(an)*30;fy+=Math.sin(an)*30}
-    else{const v=lv.hint==='spin'?(u-.6)/.4:Math.min(1,u/.5);fy-=v*150+(lv.hint==='spin'?30:0);a=1-v}
+    else{const v=lv.hint==='spin'?(u-.6)/.4:Math.min(1,u/.5);fy-=v*150+(lv.hint==='spin'?30:0);if(lv.hint==='spin')fx-=v*55;a=1-v}
     ctx.globalAlpha=.7*a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx,fy,15,0,TAU);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();ctx.globalAlpha=1;
   }
 }
@@ -689,7 +738,9 @@ function up(e){
   hand.grab=false;
   const s=hand.samples,t1=performance.now();
   s.push({t:t1,x:p.x,y:p.y});
-  let i=s.length-1;while(i>0&&t1-s[i-1].t<110)i--;
+  let u=null;for(let k=s.length-1;k>0;k--){const dx=s[k].x-s[k-1].x,dy=s[k].y-s[k-1].y;if(Math.hypot(dx,dy)>4){u=[dx,dy];break}}
+  let i=s.length-1;
+  while(i>0&&t1-s[i-1].t<140){const dx=s[i].x-s[i-1].x,dy=s[i].y-s[i-1].y,l=Math.hypot(dx,dy);if(u&&l>2&&(dx*u[0]+dy*u[1])/(l*Math.hypot(u[0],u[1]))<.8)break;i--}
   const a=s[i],dt=(t1-a.t)/1000;
   if(dt<.012){hand.spin=0;return}
   const vx=(p.x-a.x)/dt,vy=(p.y-a.y)/dt,sp=Math.hypot(vx,vy);
