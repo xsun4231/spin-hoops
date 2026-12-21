@@ -11,7 +11,8 @@
 
 - 共 16 关，球不限量。每关按投进时用了几球给星：1 球 3 星，2 球 2 星，3 球以上 1 星。右上角显示这一球投进能拿几颗星。
 - 第 16 关之后是通关画面，显示总星数，可以「再玩一轮」。每关只记最好成绩。
-- 存档在 `localStorage` 的 `spinhoops.v2`，读写失败时照常能玩，只是不存进度。
+- 存档键是 `spinhoops.v2`。普通浏览器和抖音存 `localStorage`；在小红书小工具里按客户端版本选：9.46+ 用小工具的 `getStorage/setStorage`，明确低于 9.46 才用 `localStorage`，版本未知或读取失败时只在内存里，不覆盖旧存档。读写失败时照常能玩，只是不存进度。
+- 顶栏会避开刘海安全区；在小红书 9.55+ 还会避开右上角胶囊按钮。
 - 输入优先用 Pointer Events；运行环境没有时退回 touch 事件。
 
 ## 本地脚本
@@ -21,6 +22,8 @@ cd tools
 npm install          # 只装 @napi-rs/canvas，用来无界面渲染
 npm run playtest     # 16 关逐关自动试玩，检查星级、通关画面和存档
 npm run cover        # 重新生成 store/cover-9x16.png
+npm run test:xhs     # 模拟小红书容器：存档按版本选存储、读失败不覆盖、胶囊避让、振动
+npm run pack:xhs     # 检查并打出 dist/spin-hoops-xhs.zip（小红书小工具上传包）
 ```
 
 中文字体会自动找本机的微软雅黑、苹方或文泉驿；都没有时用 `SH_FONT=字体路径` 指定。
@@ -29,3 +32,9 @@ npm run cover        # 重新生成 store/cover-9x16.png
 
 1. 用抖音小站官方 CLI 把 `game/` 转换并打包（Canvas 作品由 CLI 自动适配），在它给的模拟器里看三件事：Feed 里能不能上滑出手而不被当成翻到下一条、点进详情后能不能玩、有没有声音。
 2. 上传时封面用 `store/cover-9x16.png`，话题加 `#抖音小站`。
+
+## 发到小红书小工具
+
+1. `cd tools && npm install && npm run pack:xhs`，得到 `dist/spin-hoops-xhs.zip`（根目录就是 `index.html` 和 `game.js`）。脚本会先按小红书文档检查：单一 HTML 入口、脚本外置、ES2017 语法、没有联网和其他禁用能力。
+2. 在小红书创作服务平台上传这个 zip，先用预览在真机上试：上滑出手、顶栏是否被胶囊挡住、有没有声音、退出再进存档还在不在。
+3. 不需要勾选任何权限（没用到相机、麦克风、头像昵称、排行榜）。
