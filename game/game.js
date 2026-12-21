@@ -2,6 +2,7 @@
 'use strict';
 const DW=360,CAMY=1.6,CAMZ=-3.2,G=14,BR=0.25,CR=0.19,RR=0.55,ELEV=62*Math.PI/180,TAU=Math.PI*2;
 const START=[0,0.35,0],CURVE=6.5,AIM=8,SPINMAX=18.85,INK='#4A3470';
+function clampStar(v){v=v|0;return v<0?0:v>3?3:v}
 const FONT='"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif';
 const TH=[
   {name:'青草球场',sky:['#93D8FF','#FFF4D6'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#C6ECB4',hillB:'#A2E4C4',ground:'#9FE5A2',court:'#FFDB8A',band:'#FF97BE',obs:'#B79CFF'},
@@ -30,13 +31,15 @@ const LV=[
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44;
 let scr='play',L=0,lv=LV[0],th=TH[0],T=0,goals=0,left=0,thrown=0,done=null,doneT=0,shot=null,nextT=0;
-let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0;
+let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0,starShown=0,cover=false;
 let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const hand={pid:-1,grab:false,x:0,y:0,sx:0,sy:0,spin:0,rot:0,samples:[],lv:null,tick:0};
-let save={lv:0};
-try{const r=JSON.parse(localStorage.getItem('spinhoops.v2'));if(r&&r.lv>=0&&r.lv<LV.length)save={lv:r.lv|0}}catch(e){}
+let save={lv:0,stars:[]};
+try{const r=JSON.parse(localStorage.getItem('spinhoops.v2'));if(r&&r.lv>=0&&r.lv<LV.length)save.lv=r.lv|0;if(r&&Array.isArray(r.stars))save.stars=LV.map((_,i)=>clampStar(r.stars[i]))}catch(e){}
 const persist=()=>{try{localStorage.setItem('spinhoops.v2',JSON.stringify(save))}catch(e){}};
+const starTotal=()=>save.stars.reduce((a,b)=>a+(b|0),0);
+const starsFor=n=>n<=1?3:n===2?2:1;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
 
@@ -187,7 +190,7 @@ function resize(){
 }
 
 function startLevel(i){
-  L=i;lv=LV[i];th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;
+  L=i;lv=LV[i];th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;starShown=0;lastStars=0;
   hand.grab=false;hand.spin=0;
   const v=vIdeal(lv.h);
   OB=[];MILLS=[];
@@ -225,6 +228,7 @@ function goal(b){
   cheerT=1.9;shake=9;netS=1;sfx.goal();buzz(40);
   const q=P(HP.x,HP.y,HP.z);burst(q.x,q.y,26,60);
   for(let i=0;i<46;i++)parts.push({x:-OX+Math.random()*(DW+OX*2),y:104+Math.random()*16,vx:(Math.random()-.5)*90,vy:30+Math.random()*120,g:160,life:1.6+Math.random(),t:0,c:['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'][i%5],s:3+Math.random()*4,r:Math.random()*TAU,vr:(Math.random()-.5)*12,k:i%3});
+  lastStars=starsFor(thrown);save.stars[L]=Math.max(save.stars[L]|0,lastStars);
   done='win';doneT=0;save.lv=(L+1)%LV.length;persist();
 }
 function stepShot(b,dt){
@@ -266,7 +270,9 @@ function endShot(){
   if(!done&&left<=0){done='fail';doneT=0}
 }
 function finish(){
-  sfx.win();startLevel((L+1)%LV.length);
+  sfx.win();
+  if(L===LV.length-1){scr='clear';resT=0;leavePlay();burst(180,300,40,120);return}
+  startLevel(L+1);
 }
 function leavePlay(){cheerT=0;parts=[];shot=null;hand.grab=false;hand.spin=0;shake=0}
 function update(dt){
@@ -276,7 +282,7 @@ function update(dt){
   for(const o of OB)o.hit*=Math.pow(.01,dt);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;q.vx*=Math.pow(.4,dt);if(q.t>q.life)parts.splice(i,1)}
   T+=dt;moveWorld();
-  if(scr!=='play')return;
+  if(scr!=='play'){resT+=dt;return}
   if(nextT>0)nextT-=dt;
   if(hand.grab){
     hand.rot+=hand.spin*1.3*dt;
@@ -293,7 +299,12 @@ function update(dt){
     }
     if(shot){shot.rot+=(8+shot.s*10)*dt;const q=P(shot.p[0],shot.p[1],shot.p[2]);shot.trail.push([q.x,q.y,BR*q.k]);if(shot.trail.length>12)shot.trail.shift()}
   }
-  if(done&&!shot){doneT+=dt;if(doneT>1.5)finish()}
+  if(done&&!shot){
+    doneT+=dt;
+    const k=clamp(Math.floor((doneT-.15)/.22)+1,0,3);
+    if(k>starShown){starShown=k;if(k<=lastStars){tone(660+k*220,.16,'triangle',.12);buzz(12)}}
+    if(doneT>1.8)finish();
+  }
 }
 
 function txt(s,x,y,size,fill,sw,align){
@@ -419,15 +430,43 @@ function drawParts(){
   ctx.globalAlpha=1;
 }
 function drawBand(play){
+  if(cover)return;
   put(SP.band,0,0);
   const up=cheerT>0;
   [30,76,284,330].forEach((x,i)=>{const hop=up?Math.abs(Math.sin(menuT*11+i*1.1))*12:Math.sin(menuT*2+i)*1.5;put(SP.pals[i],x,92-hop)});
   if(up){const u=1.9-cheerT,sc=u<.18?u/.18*1.25:u<.3?1.25-(u-.18)/.12*.25:1;ctx.save();ctx.translate(180,84);ctx.scale(sc,sc);ctx.rotate(Math.sin(menuT*9)*.04);txt(cheerMsg,0,0,cheerMsg.length>3?34:40,'#FFD45C',8);ctx.restore()}
-  if(!play)return;
-  panel(12,13,84,32,16,'#FFFFFF');txt('第 '+(L+1)+' 关',54,30,17,INK);
+  if(!play||cover)return;
+  panel(12,13,108,32,16,'#FFFFFF');txt('第 '+(L+1)+'/'+LV.length+' 关',66,30,16,INK);
+  panel(264,13,84,32,16,'#FFFFFF');
+  const pot=done==='win'?lastStars:Math.max(1,3-thrown);
+  for(let i=0;i<3;i++)drawStar(284+i*22,29,9.5,i<pot);
   if(!up)txt(th.name,180,84,22,'#fff',6);
 }
+function drawWinStars(){
+  if(done!=='win'||shot||scr!=='play'||cover)return;
+  const a=clamp(doneT/.12,0,1);
+  ctx.save();ctx.globalAlpha=a;ctx.translate(180,154);ctx.scale(.85+.15*a,.85+.15*a);panel(-92,-34,184,68,34,'#FFFFFF');ctx.restore();
+  for(let i=0;i<3;i++){
+    const u=doneT-.15-i*.22;if(u<0)continue;
+    const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=156-(i===1?4:0);
+    ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);drawStar(0,0,i===1?24:21,i<lastStars);ctx.restore();
+  }
+}
+function drawClear(){
+  ctx.fillStyle='rgba(59,42,106,.32)';ctx.fillRect(-OX,0,DW+OX*2,DH);
+  const tot=starTotal(),max=LV.length*3,miss=LV.filter((_,i)=>(save.stars[i]|0)<3).length;
+  const y=Math.max(140,DH*.5-150),k=Math.min(1,resT/.25),sc=k<1?.6+.4*k:1;
+  ctx.save();ctx.translate(180,y+130);ctx.scale(sc,sc);ctx.translate(-180,-(y+130));
+  panel(36,y,288,260,28,'#FFFFFF');
+  txt('全部通关！',180,y+48,34,'#FFD45C',8);
+  const label=tot+' / '+max;ctx.font='900 30px '+FONT;const tw=ctx.measureText(label).width,x0=180-(tw+50)/2;
+  drawStar(x0+20,y+108,20,true);txt(label,x0+50,y+111,30,INK,0,'left');
+  txt(miss?'还有 '+miss+' 关没拿满三星':'全部三星，太强了！',180,y+156,16,'#6A6890');
+  btn('again',80,y+186,200,54,'再玩一轮','#FF6B81',22);
+  ctx.restore();
+}
 function drawPlayHud(){
+  if(cover)return;
   if(lv.tip&&thrown===0&&!hand.grab){
     ctx.font='900 15px '+FONT;const w=ctx.measureText(lv.tip).width+30;
     panel(180-w/2,BY-HR-64,w,32,16,'#FFFFFF');txt(lv.tip,180,BY-HR-47,15,INK);
@@ -439,12 +478,14 @@ function render(){
   ctx.save();
   if(shake>.3)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawWorld();
-  drawHand();drawParts();drawBand(true);drawPlayHud();
+  drawHand();drawParts();drawBand(true);drawPlayHud();drawWinStars();
+  if(scr==='clear')drawClear();
   ctx.restore();
 }
 
 function act(id){
-  if(id==='retry')startLevel(L);
+  if(id==='again'){sfx.tap();scr='play';startLevel(0)}
+  else if(id==='retry')startLevel(L);
   else if(id.indexOf('lv')===0)startLevel(+id.slice(2));
 }
 const pt=e=>({x:e.clientX/SC-OX,y:e.clientY/SC});
@@ -495,15 +536,31 @@ function flick(sp,ang,spin){
   let s=clamp(spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
   return launch(v,phi,s);
 }
-cv.addEventListener('pointerdown',down);
-window.addEventListener('pointermove',move);
-window.addEventListener('pointerup',up);
-window.addEventListener('pointercancel',()=>{pressed=null;hand.grab=false;hand.spin=0});
-window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('resize',resize);
+// 输入：有 Pointer Events 就用它；没有的环境（部分小游戏/互动容器的适配层只发 touch 事件）退回 touch。
+const on=(t,ev,f,o)=>{try{t&&t.addEventListener&&t.addEventListener(ev,f,o)}catch(e){}};
+const cancel=()=>{pressed=null;hand.grab=false;hand.spin=0};
+if(typeof window.PointerEvent==='function'){
+  on(cv,'pointerdown',down);
+  on(window,'pointermove',move);
+  on(window,'pointerup',up);
+  on(window,'pointercancel',cancel);
+}else{
+  const tw=f=>e=>{
+    const ts=e.changedTouches||[];
+    for(let i=0;i<ts.length;i++){const t=ts[i];f({clientX:t.clientX,clientY:t.clientY,pointerId:t.identifier})}
+    if(e.cancelable&&e.preventDefault)e.preventDefault();
+  };
+  on(cv,'touchstart',tw(down),{passive:false});
+  on(window,'touchmove',tw(move),{passive:false});
+  on(window,'touchend',tw(up),{passive:false});
+  on(window,'touchcancel',cancel);
+}
+on(window,'contextmenu',e=>e.preventDefault());
+on(window,'resize',resize);
 
 window.__sh={
-  flick,launch,act,
+  flick,launch,act,P,
+  setCover(v){cover=!!v},
   get state(){return{scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
   step(sec){const n=Math.round(sec*120);for(let i=0;i<n;i++)update(1/120)}
 };
