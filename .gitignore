@@ -1,6 +1,10 @@
 .DS_Store
 Thumbs.db
 *.bak.js
-node_modules
+node_modules/
 dist/
 tools/package-lock.json
+
+# Gemini 原图（太大，不入库；处理后的素材在 game/art/）
+imgs/
+store/preview-*

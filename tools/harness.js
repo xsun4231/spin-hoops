@@ -33,6 +33,7 @@ function boot(gamePath,opt){
     navigator:{},performance:{now:()=>now},
     requestAnimationFrame:cb=>{rafCb=cb},
     setTimeout:(f)=>0,clearTimeout(){},
+    Image:class{},
   };
   if(opt.noLocalStorage)delete sandbox.localStorage;
   if(opt.xhs)window.xhs=opt.xhs;
