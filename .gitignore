@@ -2,3 +2,5 @@
 Thumbs.db
 *.bak.js
 node_modules
+dist/
+tools/package-lock.json

@@ -35,6 +35,7 @@ function boot(gamePath,opt){
     setTimeout:(f)=>0,clearTimeout(){},
   };
   if(opt.noLocalStorage)delete sandbox.localStorage;
+  if(opt.xhs)window.xhs=opt.xhs;
   window.window=window;
   Object.assign(window,{document,localStorage:sandbox.localStorage,navigator:sandbox.navigator,performance:sandbox.performance,requestAnimationFrame:sandbox.requestAnimationFrame});
   vm.createContext(sandbox);

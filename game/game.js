@@ -29,15 +29,62 @@ const LV=[
   {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]}
 ];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44;
+let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44,TOP=0,TOPPX=0,CAPPX=0;
 let scr='play',L=0,lv=LV[0],th=TH[0],T=0,goals=0,left=0,thrown=0,done=null,doneT=0,shot=null,nextT=0;
 let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0,starShown=0,cover=false;
 let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const hand={pid:-1,grab:false,x:0,y:0,sx:0,sy:0,spin:0,rot:0,samples:[],lv:null,tick:0};
-let save={lv:0,stars:[]};
-try{const r=JSON.parse(localStorage.getItem('spinhoops.v2'));if(r&&r.lv>=0&&r.lv<LV.length)save.lv=r.lv|0;if(r&&Array.isArray(r.stars))save.stars=LV.map((_,i)=>clampStar(r.stars[i]))}catch(e){}
-const persist=()=>{try{localStorage.setItem('spinhoops.v2',JSON.stringify(save))}catch(e){}};
+// 存档。普通浏览器和抖音用 localStorage。
+// 小红书小工具按官方文档（§3.6/§3.7）：客户端 9.46+ 用 xhs.miniTool 的 getStorage/setStorage；
+// 明确低于 9.46 才用 localStorage；版本未知、方法缺失或读取失败时只留在内存里，不回退、也不拿默认值覆盖。
+const KEY='spinhoops.v2';
+let save={lv:0,stars:[]},saveMode='local',saveDirty=false,saveTouched=false;
+const xhsTool=()=>{try{const x=window.xhs;return(x&&x.miniTool)||null}catch(e){return null}};
+const xhsHas=n=>{const m=xhsTool();return!!m&&typeof m[n]==='function'};
+const readBV=o=>{const v=o&&o.miniToolEnv&&o.miniToolEnv.buildVersion;if(typeof v!=='number'&&typeof v!=='string')return null;if(!/^[1-9]\d{6,}$/.test(String(v)))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null};
+let xhsVerP=null;
+function xhsVersion(){
+  if(xhsVerP)return xhsVerP;
+  xhsVerP=new Promise(res=>{
+    try{const x=window.xhs,v=readBV(x&&x.launchOptions);if(v!==null)return res(Math.floor(v/1000));
+      if(!xhsHas('getLaunchOptions'))return res(null);
+      Promise.resolve(xhsTool().getLaunchOptions()).then(o=>{const b=readBV(o);res(b===null?null:Math.floor(b/1000))},()=>res(null));
+    }catch(e){res(null)}
+  });
+  return xhsVerP;
+}
+function absorb(r,merge){
+  if(!r||typeof r!=='object')return;
+  const st=Array.isArray(r.stars)?LV.map((_,i)=>clampStar(r.stars[i])):[];
+  if(merge){save.stars=LV.map((_,i)=>Math.max(clampStar(save.stars[i]),st[i]|0));return}
+  if(r.lv>=0&&r.lv<LV.length)save.lv=r.lv|0;
+  save.stars=st;
+}
+function writeSave(){
+  const data=JSON.stringify(save);
+  if(saveMode==='local'){try{localStorage.setItem(KEY,data)}catch(e){}}
+  else if(saveMode==='xhs'){try{Promise.resolve(xhsTool().setStorage({key:KEY,data})).catch(()=>{})}catch(e){}}
+  else if(saveMode==='pending')saveDirty=true;
+}
+const persist=()=>{saveTouched=true;writeSave()};
+if(!xhsTool()){
+  try{absorb(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+}else{
+  saveMode='pending';
+  xhsVersion().then(v=>{
+    if(v===null){saveMode='none';return null}
+    if(v>=9460){
+      if(!xhsHas('getStorage')||!xhsHas('setStorage')){saveMode='none';return null}
+      return Promise.resolve(xhsTool().getStorage({key:KEY})).then(r=>{const d=r&&r.data;saveMode='xhs';let o=null;if(d!=null&&d!=='')try{o=JSON.parse(d)}catch(e){}return o});
+    }
+    saveMode='local';
+    let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return o;
+  }).then(r=>{
+    if(r){const fresh=!saveTouched;absorb(r,!fresh);if(fresh&&scr==='play'&&L===0&&!thrown&&!done&&!shot)startLevel(save.lv)}
+    if(saveDirty&&saveMode!=='none'){saveDirty=false;writeSave()}
+  },()=>{saveMode='none'});
+}
 const starTotal=()=>save.stars.reduce((a,b)=>a+(b|0),0);
 const starsFor=n=>n<=1?3:n===2?2:1;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -67,7 +114,13 @@ function noise(d,vol){
     s.connect(f);f.connect(g);g.connect(ac.destination);s.start();
   }catch(e){}
 }
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// 振动：小红书里用 vibrateShort（9.50+），并跳过转球时的高频小振动；其他环境用 navigator.vibrate。
+let xhsVib=false;
+if(xhsTool())xhsVersion().then(v=>{xhsVib=v!==null&&v>=9500&&xhsHas('vibrateShort')});
+const buzz=ms=>{try{
+  if(xhsTool()){if(xhsVib&&ms>=10)Promise.resolve(xhsTool().vibrateShort({type:ms>=30?'medium':'light'})).catch(()=>{});return}
+  navigator.vibrate&&navigator.vibrate(ms);
+}catch(e){}};
 const sfx={
   tick:p=>tone(500+p*500,.05,'triangle',.06),
   throw:()=>tone(300,.18,'sine',.12,2.2),
@@ -171,7 +224,7 @@ function bakeLevel(){
     const ring=(z,r)=>{c.beginPath();for(let i=0;i<=40;i++){const an=i/40*TAU,q=P(Math.cos(an)*r,0,z+Math.sin(an)*r);c[i?'lineTo':'moveTo'](q.x,q.y)}c.closePath();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=5;c.lineJoin='round';c.stroke()};
     ring(hz-1.6,1.25);ring(0,.62);
   });
-  SP.band=sprite(DW+OX*2+80,170,OX+40,24,c=>puff(c,k=>{k.moveTo(x0,-20);k.lineTo(x1,-20);k.lineTo(x1,98);k.quadraticCurveTo(180,126,x0,98);k.closePath()},th.band,{lw:3.5,blur:8,d:[0,7]}));
+  SP.band=sprite(DW+OX*2+80,170+TOP,OX+40,24+TOP,c=>puff(c,k=>{k.moveTo(x0,-20-TOP);k.lineTo(x1,-20-TOP);k.lineTo(x1,98);k.quadraticCurveTo(180,126,x0,98);k.closePath()},th.band,{lw:3.5,blur:8,d:[0,7]}));
   const hk=F/(hz-CAMZ);
   SP.board=sprite(1.9*hk+20,1.4*hk+24,.95*hk+10,1.25*hk+8,c=>{
     puff(c,rrT(-.735*hk,-1.1*hk,1.47*hk,1*hk,.24*hk),'#FFFFFF',{lw:Math.max(2.4,hk*.06),blur:hk*.1,d:[hk*.06,hk*.09]});
@@ -180,11 +233,25 @@ function bakeLevel(){
   SP.obs=OB.map(o=>obsSprite(o.r*F/(o.z0-CAMZ),o.mill?'#FF8FA3':th.obs));
   document.body.style.background=th.sky[0];
 }
+// 顶部避让：刘海安全区，以及小红书胶囊按钮（9.55+ 的 getWindowInfo 给出 menuButtons.capsule）。
+function safeTop(){
+  try{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden';
+    document.body.appendChild(d);const h=d.offsetHeight||0;document.body.removeChild(d);return h}catch(e){return 0}
+}
+if(xhsHas('getWindowInfo'))xhsVersion().then(v=>{
+  if(v===null||v<9550)return;
+  return Promise.resolve(xhsTool().getWindowInfo()).then(w=>{
+    const c=w&&w.menuButtons&&w.menuButtons.capsule;if(!c)return;
+    const b=typeof c.bottom==='number'?c.bottom:(+c.top||0)+(+c.height||0);
+    if(b>0&&b<200){CAPPX=b+6;resize()}
+  });
+}).catch(()=>{});
 function resize(){
   const dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=window.innerWidth;H=window.innerHeight;
-  SC=Math.min(W/DW,H/560);S=SC*dpr;DH=H/SC;OX=(W/SC-DW)/2;
-  F=Math.min(560,(DH-180)/1.03);{const lb=150+.56*F,ub=DH-30-.47*F;HZ=Math.round(lb+Math.max(0,ub-lb)*.4)}BY=P(START[0],START[1],START[2]).y;HR=BR*F/(-CAMZ);
+  TOPPX=Math.max(safeTop(),CAPPX);
+  SC=Math.min(W/DW,(H-TOPPX)/560);S=SC*dpr;DH=H/SC;OX=(W/SC-DW)/2;TOP=TOPPX/SC;
+  F=Math.min(560,(DH-180-TOP)/1.03);{const lb=150+TOP+.56*F,ub=DH-30-.47*F;HZ=Math.round(lb+Math.max(0,ub-lb)*.4)}BY=P(START[0],START[1],START[2]).y;HR=BR*F/(-CAMZ);
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
   bakeStatic();bakeLevel();
 }
@@ -431,7 +498,10 @@ function drawParts(){
 }
 function drawBand(play){
   if(cover)return;
-  put(SP.band,0,0);
+  put(SP.band,0,TOP);// 彩带按 TOP 加高过，下移后上沿仍在屏幕外
+  ctx.save();ctx.translate(0,TOP);drawBandIn(play);ctx.restore();
+}
+function drawBandIn(play){
   const up=cheerT>0;
   [30,76,284,330].forEach((x,i)=>{const hop=up?Math.abs(Math.sin(menuT*11+i*1.1))*12:Math.sin(menuT*2+i)*1.5;put(SP.pals[i],x,92-hop)});
   if(up){const u=1.9-cheerT,sc=u<.18?u/.18*1.25:u<.3?1.25-(u-.18)/.12*.25:1;ctx.save();ctx.translate(180,84);ctx.scale(sc,sc);ctx.rotate(Math.sin(menuT*9)*.04);txt(cheerMsg,0,0,cheerMsg.length>3?34:40,'#FFD45C',8);ctx.restore()}
@@ -445,17 +515,17 @@ function drawBand(play){
 function drawWinStars(){
   if(done!=='win'||shot||scr!=='play'||cover)return;
   const a=clamp(doneT/.12,0,1);
-  ctx.save();ctx.globalAlpha=a;ctx.translate(180,154);ctx.scale(.85+.15*a,.85+.15*a);panel(-92,-34,184,68,34,'#FFFFFF');ctx.restore();
+  ctx.save();ctx.globalAlpha=a;ctx.translate(180,154+TOP);ctx.scale(.85+.15*a,.85+.15*a);panel(-92,-34,184,68,34,'#FFFFFF');ctx.restore();
   for(let i=0;i<3;i++){
     const u=doneT-.15-i*.22;if(u<0)continue;
-    const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=156-(i===1?4:0);
+    const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=156+TOP-(i===1?4:0);
     ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);drawStar(0,0,i===1?24:21,i<lastStars);ctx.restore();
   }
 }
 function drawClear(){
   ctx.fillStyle='rgba(59,42,106,.32)';ctx.fillRect(-OX,0,DW+OX*2,DH);
   const tot=starTotal(),max=LV.length*3,miss=LV.filter((_,i)=>(save.stars[i]|0)<3).length;
-  const y=Math.max(140,DH*.5-150),k=Math.min(1,resT/.25),sc=k<1?.6+.4*k:1;
+  const y=Math.max(140+TOP,DH*.5-150),k=Math.min(1,resT/.25),sc=k<1?.6+.4*k:1;
   ctx.save();ctx.translate(180,y+130);ctx.scale(sc,sc);ctx.translate(-180,-(y+130));
   panel(36,y,288,260,28,'#FFFFFF');
   txt('全部通关！',180,y+48,34,'#FFD45C',8);
@@ -561,7 +631,7 @@ on(window,'resize',resize);
 window.__sh={
   flick,launch,act,P,
   setCover(v){cover=!!v},
-  get state(){return{scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
+  get state(){return{saveMode,TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
   step(sec){const n=Math.round(sec*120);for(let i=0;i<n;i++)update(1/120)}
 };
 
