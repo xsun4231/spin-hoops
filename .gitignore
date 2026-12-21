@@ -5,4 +5,4 @@ node_modules/
 
 # Gemini 原图（太大，不入库；处理后的素材在 game/art/）
 imgs/
-store/preview-*.mp4
+store/preview-*
