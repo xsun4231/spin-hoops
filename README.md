@@ -4,3 +4,10 @@
 
 - `game/`：游戏本体（HTML5 Canvas，无依赖）。用任意静态服务器打开 `game/index.html`。
 - `concepts/`：美术风格和场景样例页。
+- `game/art/`：游戏用的美术素材（Gemini 出图后抠图压缩），由 `python tools/prep_art.py` 从 `imgs/` 里的原图生成；`imgs/` 不入库。图片没加载出来时，游戏退回代码画的版本。
+- `store/`：上架用的图标和封面。
+- `Gemini美术提示词.txt`：出这些图用的提示词。
+
+## 补图
+
+浅蓝小兔和白色小熊的“欢呼”姿势还没出。出好后把图放进 `imgs/`，在 `tools/prep_art.py` 的 `pal2_cheer`（浅蓝小兔）、`pal3_cheer`（白色小熊）后面填上文件名里的那段编号，再运行一次脚本。游戏会自动用上；没有这两张时，这两只观众用平时的姿势蹦跳。
