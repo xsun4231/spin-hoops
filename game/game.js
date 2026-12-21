@@ -2,6 +2,7 @@
 'use strict';
 const DW=360,CAMY=1.6,CAMZ=-3.2,G=14,BR=0.25,CR=0.19,RR=0.55,ELEV=62*Math.PI/180,TAU=Math.PI*2;
 const START=[0,0.35,0],CURVE=6.5,AIM=8,SPINMAX=18.85,INK='#4A3470';
+function clampStar(v){v=v|0;return v<0?0:v>3?3:v}
 const FONT='"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif';
 const TH=[
   {name:'青草球场',sky:['#93D8FF','#FFF4D6'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#C6ECB4',hillB:'#A2E4C4',ground:'#9FE5A2',court:'#FFDB8A',band:'#FF97BE',obs:'#B79CFF'},
@@ -28,9 +29,9 @@ const LV=[
   {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]}
 ];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44;
+let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44,TOP=0,TOPPX=0,CAPPX=0;
 let scr='play',L=0,lv=LV[0],th=TH[0],T=0,goals=0,left=0,thrown=0,done=null,doneT=0,shot=null,nextT=0;
-let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0;
+let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0,starShown=0,cover=false;
 let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const ART={};let artDirty=false;
@@ -42,9 +43,58 @@ function img(n){let a=ART[n];if(!a){a=ART[n]={im:new Image(),ok:false};a.im.onlo
 const BG_GF=[.66,.71,.7,.665],OBS_META={obs0:[1,.56],obs1:[.78,.52],obs2:[.88,.56],obs3:[.86,.6],obs_mill:[.95,.52]};
 let BGK=null,ballFace=null,ballSq=0;
 const hand={pid:-1,grab:false,x:0,y:0,sx:0,sy:0,spin:0,rot:0,samples:[],lv:null,tick:0};
-let save={lv:0};
-try{const r=JSON.parse(localStorage.getItem('spinhoops.v2'));if(r&&r.lv>=0&&r.lv<LV.length)save={lv:r.lv|0}}catch(e){}
-const persist=()=>{try{localStorage.setItem('spinhoops.v2',JSON.stringify(save))}catch(e){}};
+// 存档。普通浏览器和抖音用 localStorage。
+// 小红书小工具按官方文档（§3.6/§3.7）：客户端 9.46+ 用 xhs.miniTool 的 getStorage/setStorage；
+// 明确低于 9.46 才用 localStorage；版本未知、方法缺失或读取失败时只留在内存里，不回退、也不拿默认值覆盖。
+const KEY='spinhoops.v2';
+let save={lv:0,stars:[]},saveMode='local',saveDirty=false,saveTouched=false;
+const xhsTool=()=>{try{const x=window.xhs;return(x&&x.miniTool)||null}catch(e){return null}};
+const xhsHas=n=>{const m=xhsTool();return!!m&&typeof m[n]==='function'};
+const readBV=o=>{const v=o&&o.miniToolEnv&&o.miniToolEnv.buildVersion;if(typeof v!=='number'&&typeof v!=='string')return null;if(!/^[1-9]\d{6,}$/.test(String(v)))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null};
+let xhsVerP=null;
+function xhsVersion(){
+  if(xhsVerP)return xhsVerP;
+  xhsVerP=new Promise(res=>{
+    try{const x=window.xhs,v=readBV(x&&x.launchOptions);if(v!==null)return res(Math.floor(v/1000));
+      if(!xhsHas('getLaunchOptions'))return res(null);
+      Promise.resolve(xhsTool().getLaunchOptions()).then(o=>{const b=readBV(o);res(b===null?null:Math.floor(b/1000))},()=>res(null));
+    }catch(e){res(null)}
+  });
+  return xhsVerP;
+}
+function absorb(r,merge){
+  if(!r||typeof r!=='object')return;
+  const st=Array.isArray(r.stars)?LV.map((_,i)=>clampStar(r.stars[i])):[];
+  if(merge){save.stars=LV.map((_,i)=>Math.max(clampStar(save.stars[i]),st[i]|0));return}
+  if(r.lv>=0&&r.lv<LV.length)save.lv=r.lv|0;
+  save.stars=st;
+}
+function writeSave(){
+  const data=JSON.stringify(save);
+  if(saveMode==='local'){try{localStorage.setItem(KEY,data)}catch(e){}}
+  else if(saveMode==='xhs'){try{Promise.resolve(xhsTool().setStorage({key:KEY,data})).catch(()=>{})}catch(e){}}
+  else if(saveMode==='pending')saveDirty=true;
+}
+const persist=()=>{saveTouched=true;writeSave()};
+if(!xhsTool()){
+  try{absorb(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+}else{
+  saveMode='pending';
+  xhsVersion().then(v=>{
+    if(v===null){saveMode='none';return null}
+    if(v>=9460){
+      if(!xhsHas('getStorage')||!xhsHas('setStorage')){saveMode='none';return null}
+      return Promise.resolve(xhsTool().getStorage({key:KEY})).then(r=>{const d=r&&r.data;saveMode='xhs';let o=null;if(d!=null&&d!=='')try{o=JSON.parse(d)}catch(e){}return o});
+    }
+    saveMode='local';
+    let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}return o;
+  }).then(r=>{
+    if(r){const fresh=!saveTouched;absorb(r,!fresh);if(fresh&&scr==='play'&&L===0&&!thrown&&!done&&!shot)startLevel(save.lv)}
+    if(saveDirty&&saveMode!=='none'){saveDirty=false;writeSave()}
+  },()=>{saveMode='none'});
+}
+const starTotal=()=>save.stars.reduce((a,b)=>a+(b|0),0);
+const starsFor=n=>n<=1?3:n===2?2:1;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 
 
@@ -72,7 +122,13 @@ function noise(d,vol){
     s.connect(f);f.connect(g);g.connect(ac.destination);s.start();
   }catch(e){}
 }
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// 振动：小红书里用 vibrateShort（9.50+），并跳过转球时的高频小振动；其他环境用 navigator.vibrate。
+let xhsVib=false;
+if(xhsTool())xhsVersion().then(v=>{xhsVib=v!==null&&v>=9500&&xhsHas('vibrateShort')});
+const buzz=ms=>{try{
+  if(xhsTool()){if(xhsVib&&ms>=10)Promise.resolve(xhsTool().vibrateShort({type:ms>=30?'medium':'light'})).catch(()=>{});return}
+  navigator.vibrate&&navigator.vibrate(ms);
+}catch(e){}};
 const sfx={
   tick:p=>tone(500+p*500,.05,'triangle',.06),
   throw:()=>tone(300,.18,'sine',.12,2.2),
@@ -184,7 +240,7 @@ function bakeLevel(){
     const ring=(z,r)=>{c.beginPath();for(let i=0;i<=40;i++){const an=i/40*TAU,q=P(Math.cos(an)*r,0,z+Math.sin(an)*r);c[i?'lineTo':'moveTo'](q.x,q.y)}c.closePath();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=5;c.lineJoin='round';c.stroke()};
     ring(hz-1.6,1.25);ring(0,.62);
   });
-  SP.band=sprite(DW+OX*2+80,170,OX+40,24,c=>puff(c,k=>{k.moveTo(x0,-20);k.lineTo(x1,-20);k.lineTo(x1,98);k.quadraticCurveTo(180,126,x0,98);k.closePath()},th.band,{lw:3.5,blur:8,d:[0,7]}));
+  SP.band=sprite(DW+OX*2+80,170+TOP,OX+40,24+TOP,c=>puff(c,k=>{k.moveTo(x0,-20-TOP);k.lineTo(x1,-20-TOP);k.lineTo(x1,98);k.quadraticCurveTo(180,126,x0,98);k.closePath()},th.band,{lw:3.5,blur:8,d:[0,7]}));
   const hk=F/(hz-CAMZ);
   SP.board=sprite(1.9*hk+20,1.4*hk+24,.95*hk+10,1.25*hk+8,c=>{
     const bi=img('board.png');
@@ -195,17 +251,31 @@ function bakeLevel(){
   SP.obs=OB.map(o=>obsSprite(o.r*F/(o.z0-CAMZ),o.mill?'#FF8FA3':th.obs,o.mill?'obs_mill':'obs'+lv.t));
   document.body.style.background=th.sky[0];
 }
+// 顶部避让：刘海安全区，以及小红书胶囊按钮（9.55+ 的 getWindowInfo 给出 menuButtons.capsule）。
+function safeTop(){
+  try{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden';
+    document.body.appendChild(d);const h=d.offsetHeight||0;document.body.removeChild(d);return h}catch(e){return 0}
+}
+if(xhsHas('getWindowInfo'))xhsVersion().then(v=>{
+  if(v===null||v<9550)return;
+  return Promise.resolve(xhsTool().getWindowInfo()).then(w=>{
+    const c=w&&w.menuButtons&&w.menuButtons.capsule;if(!c)return;
+    const b=typeof c.bottom==='number'?c.bottom:(+c.top||0)+(+c.height||0);
+    if(b>0&&b<200){CAPPX=b+6;resize()}
+  });
+}).catch(()=>{});
 function resize(){
   const dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=window.innerWidth;H=window.innerHeight;
-  SC=Math.min(W/DW,H/560);S=SC*dpr;DH=H/SC;OX=(W/SC-DW)/2;
-  F=Math.min(560,(DH-180)/1.03);{const lb=150+.56*F,ub=DH-30-.47*F;HZ=Math.round(lb+Math.max(0,ub-lb)*.4)}BY=P(START[0],START[1],START[2]).y;HR=BR*F/(-CAMZ);
+  TOPPX=Math.max(safeTop(),CAPPX);
+  SC=Math.min(W/DW,(H-TOPPX)/560);S=SC*dpr;DH=H/SC;OX=(W/SC-DW)/2;TOP=TOPPX/SC;
+  F=Math.min(560,(DH-180-TOP)/1.03);{const lb=150+TOP+.56*F,ub=DH-30-.47*F;HZ=Math.round(lb+Math.max(0,ub-lb)*.4)}BY=P(START[0],START[1],START[2]).y;HR=BR*F/(-CAMZ);
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.width=W+'px';cv.style.height=H+'px';
   bakeStatic();bakeLevel();
 }
 
 function startLevel(i){
-  L=i;lv=LV[i];th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;
+  L=i;lv=LV[i];th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;starShown=0;lastStars=0;
   hand.grab=false;hand.spin=0;
   const v=vIdeal(lv.h);
   OB=[];MILLS=[];
@@ -243,6 +313,7 @@ function goal(b){
   cheerT=1.9;shake=9;netS=1;sfx.goal();buzz(40);
   const q=P(HP.x,HP.y,HP.z);burst(q.x,q.y,26,60);
   for(let i=0;i<46;i++)parts.push({x:-OX+Math.random()*(DW+OX*2),y:104+Math.random()*16,vx:(Math.random()-.5)*90,vy:30+Math.random()*120,g:160,life:1.6+Math.random(),t:0,c:['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'][i%5],ci:i%5,s:3+Math.random()*4,r:Math.random()*TAU,vr:(Math.random()-.5)*12,k:i%9===8?4:i%3});
+  lastStars=starsFor(thrown);save.stars[L]=Math.max(save.stars[L]|0,lastStars);
   done='win';doneT=0;save.lv=(L+1)%LV.length;persist();
 }
 function stepShot(b,dt){
@@ -284,7 +355,9 @@ function endShot(){
   if(!done&&left<=0){done='fail';doneT=0}
 }
 function finish(){
-  sfx.win();startLevel((L+1)%LV.length);
+  sfx.win();
+  if(L===LV.length-1){scr='clear';resT=0;leavePlay();burst(180,300,40,120);return}
+  startLevel(L+1);
 }
 function leavePlay(){cheerT=0;parts=[];shot=null;hand.grab=false;hand.spin=0;shake=0}
 function update(dt){
@@ -294,7 +367,7 @@ function update(dt){
   for(const o of OB)o.hit*=Math.pow(.01,dt);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;q.vx*=Math.pow(.4,dt);if(q.t>q.life)parts.splice(i,1)}
   T+=dt;moveWorld();
-  if(scr!=='play')return;
+  if(scr!=='play'){resT+=dt;return}
   if(nextT>0)nextT-=dt;
   if(hand.grab){
     hand.rot+=hand.spin*1.3*dt;
@@ -312,7 +385,12 @@ function update(dt){
     if(shot&&shot.sq)shot.sq*=Math.pow(.004,dt);
     if(shot){shot.rot+=(8+shot.s*10)*dt;const q=P(shot.p[0],shot.p[1],shot.p[2]);shot.trail.push([q.x,q.y,BR*q.k]);if(shot.trail.length>12)shot.trail.shift()}
   }
-  if(done&&!shot){doneT+=dt;if(doneT>1.5)finish()}
+  if(done&&!shot){
+    doneT+=dt;
+    const k=clamp(Math.floor((doneT-.15)/.22)+1,0,3);
+    if(k>starShown){starShown=k;if(k<=lastStars){tone(660+k*220,.16,'triangle',.12);buzz(12)}}
+    if(doneT>1.8)finish();
+  }
 }
 
 function txt(s,x,y,size,fill,sw,align){
@@ -478,6 +556,7 @@ function drawParts(){
 }
 function drawBandImage(bi,up){
   const w=DW+OX*2+60,h=w*bi.height/bi.width,x0=-OX-30,y0=-6,n=28,amp=up?3.2:1.3,sp=up?9:2.4;
+  if(TOP>0)ctx.drawImage(bi,0,0,bi.width,2,x0,y0-TOP,w,TOP+2);
   for(let i=0;i<n;i++){
     const sx=bi.width*i/n,sw=bi.width/n+1,dx=x0+w*i/n,dw=w/n+.6,ph=menuT*sp-i*.55,dy=Math.sin(ph)*amp*(.4+.6*Math.sin(Math.PI*i/(n-1)));
     ctx.drawImage(bi,sx,0,sw,bi.height,dx,y0,dw,h+dy);
@@ -485,6 +564,10 @@ function drawBandImage(bi,up){
   return y0+h*163/bi.height;
 }
 function drawBand(play){
+  if(cover)return;
+  ctx.save();ctx.translate(0,TOP);drawBandIn(play);ctx.restore();
+}
+function drawBandIn(play){
   const up=cheerT>0,bi=img('band'+lv.t+'.png');
   let ny=84;
   if(bi)ny=drawBandImage(bi,up);else put(SP.band,0,0);
@@ -503,11 +586,16 @@ function drawBand(play){
     if(wi){const w=200,h=w*wi.height/wi.width;ctx.drawImage(wi,-w/2,-h/2,w,h)}else txt(cheerMsg,0,0,cheerMsg.length>3?34:40,'#FFD45C',8);
     ctx.restore();
   }
-  if(!play)return;
+  if(!play||cover)return;
   const pl=img('ui_pill.png'),pop=T<.5?1+Math.sin(T/.5*Math.PI)*.18:1,bob=Math.sin(menuT*2.2)*1.2;
-  ctx.save();ctx.translate(54,29+bob);ctx.scale(pop,pop);ctx.rotate(Math.sin(menuT*1.3)*.03);
-  if(pl)ctx.drawImage(pl,-44,-19,88,88*pl.height/pl.width);else panel(-42,-16,84,32,16,'#FFFFFF');
-  txt('第 '+(L+1)+' 关',0,1,17,INK);ctx.restore();
+  ctx.save();ctx.translate(66,29+bob);ctx.scale(pop,pop);ctx.rotate(Math.sin(menuT*1.3)*.03);
+  if(pl)ctx.drawImage(pl,-56,-19,112,88*pl.height/pl.width);else panel(-54,-16,108,32,16,'#FFFFFF');
+  txt('第 '+(L+1)+'/'+LV.length+' 关',0,1,16,INK);ctx.restore();
+  ctx.save();ctx.translate(306,29-bob);
+  if(pl)ctx.drawImage(pl,-46,-19,92,88*pl.height/pl.width);else panel(-42,-16,84,32,16,'#FFFFFF');
+  ctx.restore();
+  const pot=done==='win'?lastStars:Math.max(1,3-thrown);
+  for(let i=0;i<3;i++)drawStar(284+i*22,29,9.5,i<pot);
   if(!up){const s=1+.03*Math.sin(menuT*2);ctx.save();ctx.translate(180,ny);ctx.scale(s,s);txt(th.name,0,0,22,'#fff',6);ctx.restore()}
 }
 function bubble(cx,y,w,h){
@@ -518,7 +606,31 @@ function bubble(cx,y,w,h){
   const sl=[[0,60,cap],[60,90,side],[150,60,mid],[210,90,side],[300,60,cap]];
   let x=cx-w/2;for(const[s0,sw,dw]of sl){ctx.drawImage(bi,s0,0,sw,bi.height,x,y,dw+.5,ih);x+=dw}
 }
+function drawWinStars(){
+  if(done!=='win'||shot||scr!=='play'||cover)return;
+  const a=clamp(doneT/.12,0,1);
+  ctx.save();ctx.globalAlpha=a;ctx.translate(180,154+TOP);ctx.scale(.85+.15*a,.85+.15*a);panel(-92,-34,184,68,34,'#FFFFFF');ctx.restore();
+  for(let i=0;i<3;i++){
+    const u=doneT-.15-i*.22;if(u<0)continue;
+    const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=156+TOP-(i===1?4:0);
+    ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);drawStar(0,0,i===1?24:21,i<lastStars);ctx.restore();
+  }
+}
+function drawClear(){
+  ctx.fillStyle='rgba(59,42,106,.32)';ctx.fillRect(-OX,0,DW+OX*2,DH);
+  const tot=starTotal(),max=LV.length*3,miss=LV.filter((_,i)=>(save.stars[i]|0)<3).length;
+  const y=Math.max(140+TOP,DH*.5-150),k=Math.min(1,resT/.25),sc=k<1?.6+.4*k:1;
+  ctx.save();ctx.translate(180,y+130);ctx.scale(sc,sc);ctx.translate(-180,-(y+130));
+  panel(36,y,288,260,28,'#FFFFFF');
+  txt('全部通关！',180,y+48,34,'#FFD45C',8);
+  const label=tot+' / '+max;ctx.font='900 30px '+FONT;const tw=ctx.measureText(label).width,x0=180-(tw+50)/2;
+  drawStar(x0+20,y+108,20,true);txt(label,x0+50,y+111,30,INK,0,'left');
+  txt(miss?'还有 '+miss+' 关没拿满三星':'全部三星，太强了！',180,y+156,16,'#6A6890');
+  btn('again',80,y+186,200,54,'再玩一轮','#FF6B81',22);
+  ctx.restore();
+}
 function drawPlayHud(){
+  if(cover)return;
   if(lv.tip&&thrown===0&&!hand.grab){
     ctx.font='900 15px '+FONT;const w=ctx.measureText(lv.tip).width+30;
     const pop=T<.4?Math.sin(T/.4*Math.PI/2):1,bob=Math.sin(menuT*2.5)*2;
@@ -532,12 +644,14 @@ function render(){
   ctx.save();
   if(shake>.3)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawWorld();
-  drawHand();drawParts();drawBand(true);drawPlayHud();
+  drawHand();drawParts();drawBand(true);drawPlayHud();drawWinStars();
+  if(scr==='clear')drawClear();
   ctx.restore();
 }
 
 function act(id){
-  if(id==='retry')startLevel(L);
+  if(id==='again'){sfx.tap();scr='play';startLevel(0)}
+  else if(id==='retry')startLevel(L);
   else if(id.indexOf('lv')===0)startLevel(+id.slice(2));
 }
 const pt=e=>({x:e.clientX/SC-OX,y:e.clientY/SC});
@@ -588,16 +702,32 @@ function flick(sp,ang,spin){
   let s=clamp(spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
   return launch(v,phi,s);
 }
-cv.addEventListener('pointerdown',down);
-window.addEventListener('pointermove',move);
-window.addEventListener('pointerup',up);
-window.addEventListener('pointercancel',()=>{pressed=null;hand.grab=false;hand.spin=0});
-window.addEventListener('contextmenu',e=>e.preventDefault());
-window.addEventListener('resize',resize);
+// 输入：有 Pointer Events 就用它；没有的环境（部分小游戏/互动容器的适配层只发 touch 事件）退回 touch。
+const on=(t,ev,f,o)=>{try{t&&t.addEventListener&&t.addEventListener(ev,f,o)}catch(e){}};
+const cancel=()=>{pressed=null;hand.grab=false;hand.spin=0};
+if(typeof window.PointerEvent==='function'){
+  on(cv,'pointerdown',down);
+  on(window,'pointermove',move);
+  on(window,'pointerup',up);
+  on(window,'pointercancel',cancel);
+}else{
+  const tw=f=>e=>{
+    const ts=e.changedTouches||[];
+    for(let i=0;i<ts.length;i++){const t=ts[i];f({clientX:t.clientX,clientY:t.clientY,pointerId:t.identifier})}
+    if(e.cancelable&&e.preventDefault)e.preventDefault();
+  };
+  on(cv,'touchstart',tw(down),{passive:false});
+  on(window,'touchmove',tw(move),{passive:false});
+  on(window,'touchend',tw(up),{passive:false});
+  on(window,'touchcancel',cancel);
+}
+on(window,'contextmenu',e=>e.preventDefault());
+on(window,'resize',resize);
 
 window.__sh={
-  flick,launch,act,
-  get state(){return{scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
+  flick,launch,act,P,
+  setCover(v){cover=!!v},
+  get state(){return{saveMode,TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
   step(sec){const n=Math.round(sec*120);for(let i=0;i<n;i++)update(1/120)}
 };
 

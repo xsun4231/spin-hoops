@@ -1,0 +1,15 @@
+{
+  "name": "spin-hoops-tools",
+  "private": true,
+  "description": "转转投篮的本地试玩和封面脚本，不进游戏包",
+  "scripts": {
+    "playtest": "node playtest.js",
+    "cover": "node cover.js",
+    "test:xhs": "node xhs-test.js",
+    "pack:xhs": "node pack-xhs.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.0",
+    "acorn": "^8.19.2"
+  }
+}
