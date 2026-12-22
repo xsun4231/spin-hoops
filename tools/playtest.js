@@ -25,8 +25,17 @@ const check=(ok,msg)=>{console.log((ok?'通过':'失败')+'：'+msg);if(!ok)fail
 check(JSON.stringify(sv.stars)===JSON.stringify(want),'星级 1投3星/2投2星/3投以上1星 '+JSON.stringify(sv.stars));
 check(st().scr==='clear','最后一关进球后显示通关画面');
 sh.act('again');check(st().scr==='play'&&st().L===0,'「再玩一轮」回到第 1 关');
+sh.act('lv0');sh.launch(4,0,0);sh.step(6);const t1=st().thrown;sh.act('retry');
+check(t1===1&&st().thrown===0,'「重来」清零本关用球数');
+sh.act('mute');check(JSON.parse(g.store['spinhoops.v2']).mute===true,'静音设置写进存档');sh.act('mute');
+sh.act('menu');check(st().scr==='menu','打开选关');sh.act('go2');check(st().scr==='play'&&st().L===2,'选关进入第 3 关');
+{// 从篮板后上方落下的球不能瞬移到篮板前面
+  let jump=0;
+  for(let k=0;k<60;k++){sh.act('lv6');sh.launch(st().ideal+.4+k*.03,.11,0);let z=null;for(let j=0;j<500&&st().shot;j++){sh.step(1/120);const b=st().shot;if(!b)break;if(z!==null)jump=Math.max(jump,Math.abs(b.p[2]-z));z=b.p[2]}}
+  check(jump<.14,'球碰篮板不瞬移（单步最大位移 '+jump.toFixed(2)+'）');
+}
 const old=boot(GAME,{nullDraw:true,store:{'spinhoops.v2':JSON.stringify({lv:5})}});
-check(old.sh.state.L===5,'旧存档（只有关卡号）照常读取');
+check(old.sh.state.L===5&&old.sh.state.top===5,'旧存档（只有关卡号）照常读取，之前的关都能选');
 const bad=boot(GAME,{nullDraw:true,store:{'spinhoops.v2':'{坏'}});
 check(bad.sh.state.L===0,'存档损坏时从第 1 关开始');
 const nols=boot(GAME,{nullDraw:true,noLocalStorage:true});
