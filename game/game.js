@@ -15,23 +15,24 @@ const LV=[
   {t:0,h:{x:1.1,y:3,z:7},as:1,tip:'往哪边甩，球就往哪边飞',hint:'flick'},
   {t:0,h:{x:0,y:3,z:7},as:1,obs:[{f:.5,r:.34}],tip:'画圈让球转起来，往篮筐左边甩，球会往右拐回来',hint:'spin'},
   {t:0,h:{x:-1,y:3.2,z:8},as:1,obs:[{f:.5,r:.36}],tip:'顺时针转球往右拐，逆时针转球往左拐',hint:'spin'},
-  {t:1,h:{x:0,y:3,z:7,mx:1,sp:.7},as:.5,tip:'篮筐会动，看准再甩'},
+  {t:1,h:{x:0,y:3,z:7,mx:.8,sp:.6},as:1,tip:'篮筐会动，看准再甩'},
   {t:1,h:{x:0,y:3,z:7.5},as:.5,obs:[{f:.5,r:.5,mx:1.2,sp:1.6}]},
   {t:1,h:{x:.8,y:3.1,z:7,tilt:18},tip:'篮筐歪了，照样能进'},
-  {t:1,h:{x:0,y:3,z:8,mx:1,sp:.8},obs:[{f:.5,r:.5}]},
+  {t:1,h:{x:0,y:3,z:8,mx:.8,sp:.7},as:.5,obs:[{f:.5,r:.5}]},
   {t:2,h:{x:0,y:3.2,z:7,my:.6,sp:1}},
   {t:2,h:{x:0,y:3,z:7.5},obs:[{f:.52,mill:2,R:.95,r:.38,sp:1.6}],tip:'风车在转，找空档'},
   {t:2,h:{x:-1.2,y:3.1,z:7.5,tilt:-20},obs:[{f:.5,r:.5}]},
-  {t:2,h:{x:0,y:3,z:8.5,mx:1.2,sp:1},obs:[{f:.5,dx:-.95,r:.45},{f:.5,dx:.95,r:.45}]},
-  {t:3,h:{x:0,y:3.1,z:7.5,mx:1.1,my:.4,sp:.9}},
+  {t:2,h:{x:0,y:3,z:8.5,mx:.9,sp:.8},as:.5,obs:[{f:.5,dx:-1.1,r:.42},{f:.5,dx:1.1,r:.42}]},
+  {t:3,h:{x:0,y:3.1,z:7.5,mx:1.1,my:.4,sp:.9},as:.4},
   {t:3,h:{x:1,y:3,z:8,tilt:20},obs:[{f:.52,mill:3,R:1,r:.34,sp:1.3}]},
-  {t:3,h:{x:0,y:3.2,z:8.5,mx:1.2,sp:1.1},obs:[{f:.48,r:.5,my:.5,sp:2}]},
-  {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]}
+  {t:3,h:{x:0,y:3.2,z:8.5,mx:1.2,sp:1.1},as:.5,obs:[{f:.48,r:.5,my:.5,sp:2}]},
+  {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},as:.5,obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]}
 ];
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44,TOP=0,TOPPX=0,CAPPX=0;
 let scr='play',L=0,lv=LV[0],th=TH[0],T=0,goals=0,left=0,thrown=0,done=null,doneT=0,shot=null,nextT=0;
 let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0,starShown=0,cover=false;
+let say='',sayT=0;
 let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const ART={};let artDirty=false;
@@ -47,7 +48,7 @@ const hand={pid:-1,grab:false,x:0,y:0,sx:0,sy:0,spin:0,rot:0,samples:[],lv:null,
 // 小红书小工具按官方文档（§3.6/§3.7）：客户端 9.46+ 用 xhs.miniTool 的 getStorage/setStorage；
 // 明确低于 9.46 才用 localStorage；版本未知、方法缺失或读取失败时只留在内存里，不回退、也不拿默认值覆盖。
 const KEY='spinhoops.v2';
-let save={lv:0,stars:[]},saveMode='local',saveDirty=false,saveTouched=false;
+let save={lv:0,top:0,stars:[],mute:false},saveMode='local',saveDirty=false,saveTouched=false;
 const xhsTool=()=>{try{const x=window.xhs;return(x&&x.miniTool)||null}catch(e){return null}};
 const xhsHas=n=>{const m=xhsTool();return!!m&&typeof m[n]==='function'};
 const readBV=o=>{const v=o&&o.miniToolEnv&&o.miniToolEnv.buildVersion;if(typeof v!=='number'&&typeof v!=='string')return null;if(!/^[1-9]\d{6,}$/.test(String(v)))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null};
@@ -65,9 +66,12 @@ function xhsVersion(){
 function absorb(r,merge){
   if(!r||typeof r!=='object')return;
   const st=Array.isArray(r.stars)?LV.map((_,i)=>clampStar(r.stars[i])):[];
+  // top：打到过的最远一关，决定选关里哪些能点。旧存档没有这一项，用关卡号和星级推出来。
+  const top=Math.max(r.lv|0,r.top|0,st.reduce((m,v,i)=>v?i+1:m,0));
+  save.top=Math.min(Math.max(save.top,top),LV.length-1);
   if(merge){save.stars=LV.map((_,i)=>Math.max(clampStar(save.stars[i]),st[i]|0));return}
   if(r.lv>=0&&r.lv<LV.length)save.lv=r.lv|0;
-  save.stars=st;
+  save.stars=st;save.mute=r.mute===true;
 }
 function writeSave(){
   const data=JSON.stringify(save);
@@ -103,7 +107,7 @@ function vIdeal(h){const D=h.z,c=Math.cos(ELEV);return Math.sqrt(G*D*D/(2*c*c*(D
 function yAt(z,v){const c=Math.cos(ELEV);return START[1]+Math.tan(ELEV)*z-G*z*z/(2*v*v*c*c)}
 
 function tone(f,d,type,vol,slide){
-  if(!ac)return;
+  if(!ac||save.mute)return;
   try{
     const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
     o.type=type||'sine';o.frequency.setValueAtTime(f,t);
@@ -113,7 +117,7 @@ function tone(f,d,type,vol,slide){
   }catch(e){}
 }
 function noise(d,vol){
-  if(!ac)return;
+  if(!ac||save.mute)return;
   try{
     const n=Math.floor(ac.sampleRate*d),buf=ac.createBuffer(1,n,ac.sampleRate),a=buf.getChannelData(0);
     for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);
@@ -218,6 +222,23 @@ function obsSprite(r,col,name){
     c.beginPath();c.ellipse(-r*.56,r*.2,r*.14,r*.09,0,0,TAU);c.fill();c.beginPath();c.ellipse(r*.56,r*.2,r*.14,r*.09,0,0,TAU);c.fill();
   });
 }
+// 横幅按竖屏宽度定高度。窗口更宽时不再整体放大（会把篮筐盖住），而是用图片两侧的条纹左右镜像接出去。
+const BAND_W=440,BAND_SIDE=264;
+function bakeBand(){
+  SP.bandImg=null;SP.bandK=1;
+  const bi=img('band'+lv.t+'.png');if(!bi)return;
+  const w=DW+OX*2+60,k=Math.min(w,BAND_W)/bi.width;SP.bandImg=bi;SP.bandK=k;
+  if(w<=BAND_W)return;
+  const c=document.createElement('canvas');c.width=Math.ceil(w/k);c.height=bi.height;
+  const x=c.getContext('2d'),m=(c.width-bi.width)/2,sw=BAND_SIDE;
+  x.drawImage(bi,m,0);
+  for(let i=0;i*sw<m;i++)for(const right of[false,true]){
+    const sx=right?bi.width-sw:0,dx=right?m+bi.width+i*sw:m-(i+1)*sw;
+    x.save();x.translate(dx,0);if(i%2===0){x.translate(sw,0);x.scale(-1,1)}
+    x.drawImage(bi,sx,0,sw,bi.height,0,0,sw+.5,bi.height);x.restore();
+  }
+  SP.bandImg=c;
+}
 function bakeLevel(){
   const x0=-OX-40,x1=DW+OX+40,hz=lv.h.z;
   SP.bg=sprite(DW+OX*2,DH,OX,0,c=>{
@@ -241,6 +262,7 @@ function bakeLevel(){
     ring(hz-1.6,1.25);ring(0,.62);
   });
   SP.band=sprite(DW+OX*2+80,170+TOP,OX+40,24+TOP,c=>puff(c,k=>{k.moveTo(x0,-20-TOP);k.lineTo(x1,-20-TOP);k.lineTo(x1,98);k.quadraticCurveTo(180,126,x0,98);k.closePath()},th.band,{lw:3.5,blur:8,d:[0,7]}));
+  bakeBand();
   const hk=F/(hz-CAMZ);
   SP.board=sprite(1.9*hk+20,1.4*hk+24,.95*hk+10,1.25*hk+8,c=>{
     const bi=img('board.png');
@@ -287,7 +309,7 @@ function fitView(){
 }
 function startLevel(i){
   L=i;lv=LV[i];th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;starShown=0;lastStars=0;
-  hand.grab=false;hand.spin=0;
+  hand.grab=false;hand.spin=0;sayT=0;
   const v=vIdeal(lv.h);
   OB=[];MILLS=[];
   (lv.obs||[]).forEach(o=>{
@@ -326,7 +348,7 @@ function goal(b){
   const q=P(HP.x,HP.y,HP.z);burst(q.x,q.y,26,60);
   for(let i=0;i<46;i++)parts.push({x:-OX+Math.random()*(DW+OX*2),y:104+Math.random()*16,vx:(Math.random()-.5)*90,vy:30+Math.random()*120,g:160,life:1.6+Math.random(),t:0,c:['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'][i%5],ci:i%5,s:3+Math.random()*4,r:Math.random()*TAU,vr:(Math.random()-.5)*12,k:i%9===8?4:i%3});
   lastStars=starsFor(thrown);save.stars[L]=Math.max(save.stars[L]|0,lastStars);
-  done='win';doneT=0;save.lv=(L+1)%LV.length;persist();
+  done='win';doneT=0;save.lv=(L+1)%LV.length;save.top=Math.max(save.top,Math.min(L+1,LV.length-1));persist();
 }
 function stepShot(b,dt){
   b.t+=dt;
@@ -350,8 +372,13 @@ function stepShot(b,dt){
       }
     }
     if(b.touched&&rad>.001&&h>-BR&&h<BR+RT+.12&&rad<RR+RT+.08){const k=3.2*dt;v[0]-=rx/rad*k;v[2]-=rz/rad*k}
-    const bw=RR+.1;
-    if(v[2]>0&&pw>bw-BR&&pw<bw+.35&&Math.abs(pu)<.8+BR*.5&&h>-.1&&h<1.2){v[2]=-v[2]*.42;v[0]*=.85;p[2]=HP.z+bw-BR;b.touched=true;b.mg=0;b.w*=.5;sfx.rim()}
+    // 篮板当成一块薄板，取球心到板的最近点来碰撞：正面、顶边、侧边、背面都按接触方向弹开。
+    const bw=RR+.1,ux=pu-clamp(pu,-.8,.8),uh=h-clamp(h,0,1.2),uw=pw-clamp(pw,bw,bw+.1),bd=Math.hypot(ux,uh,uw);
+    if(bd<BR&&bd>.0001){
+      const nu=ux/bd,nh=uh/bd,nx=nu*ct-nh*sn,ny=nu*sn+nh*ct,nz=uw/bd,vn=v[0]*nx+v[1]*ny+v[2]*nz;
+      if(vn<0){v[0]-=1.42*vn*nx;v[1]-=1.42*vn*ny;v[2]-=1.42*vn*nz;v[0]*=.85;if(vn<-.6)sfx.rim();b.touched=true;b.mg=0;b.w*=.5}
+      const ps=BR-bd;p[0]+=nx*ps;p[1]+=ny*ps;p[2]+=nz*ps;
+    }
   }
   b.ph=h;
   for(const o of OB){
@@ -362,7 +389,7 @@ function stepShot(b,dt){
       p[0]+=nx*(lim-d);p[1]+=ny*(lim-d);p[2]+=nz*(lim-d);
     }
   }
-  if(p[1]<BR&&v[1]<0){b.sq=1;b.mg=0;b.w*=.6;p[1]=BR;v[1]=-v[1]*.55;v[0]*=.75;v[2]*=.75;b.b++;if(b.b<3)sfx.bounce()}
+  if(p[1]<BR&&v[1]<0){b.sq=1;b.mg=0;b.w*=.6;p[1]=BR;v[1]=-v[1]*.55;v[0]*=.75;v[2]*=.75;b.b++;b.bt=b.t;if(b.b<3)sfx.bounce()}
 }
 const NC=12,NR=4,NL=.74,NH=1/120,NET={p:[],q:[],c:[],acc:0,still:0};
 function netAt(u,h,w){const ct=Math.cos(HP.tilt),sn=Math.sin(HP.tilt);return[HP.x+u*ct-h*sn,HP.y+u*sn+h*ct,HP.z+w]}
@@ -411,8 +438,10 @@ function drawNet(front,k){
   path();ctx.lineWidth=Math.max(3.4,k*.085);ctx.strokeStyle=front?'rgba(74,52,112,.32)':'rgba(74,52,112,.22)';ctx.stroke();
   path();ctx.lineWidth=Math.max(1.8,k*.045);ctx.strokeStyle=front?'#fff':'#ECE6F6';ctx.stroke();
 }
+// 三星很快进下一关；没拿满时多停一会儿，留出点「再试一次」的时间。点屏幕可以直接跳过。
+const winHold=()=>lastStars<3?3:1.3;
 function endShot(){
-  shot=null;nextT=.15;
+  shot=null;nextT=.1;
   if(!done&&left<=0){done='fail';doneT=0}
 }
 function finish(){
@@ -427,9 +456,11 @@ function update(dt){
   shake*=Math.pow(.002,dt);netS*=Math.pow(.03,dt);rimS*=Math.pow(.001,dt);
   for(const o of OB)o.hit*=Math.pow(.01,dt);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;q.vx*=Math.pow(.4,dt);if(q.t>q.life)parts.splice(i,1)}
+  if(scr==='menu')return;
   T+=dt;moveWorld();
   if(scr!=='play'){resT+=dt;return}
   if(nextT>0)nextT-=dt;
+  if(sayT>0)sayT-=dt;
   if(hand.grab){
     hand.rot+=hand.spin*1.3*dt;
     const tk=Math.floor(Math.abs(hand.spin)/1.2);
@@ -442,7 +473,7 @@ function update(dt){
       if(shot){
         stepShot(shot,dt/n);
         const b=shot;
-        if((b.scored&&b.t-b.st>.8)||b.b>=2||b.t>5||b.p[2]>HP.z+5||Math.abs(b.p[0])>9)endShot();
+        if((b.scored&&b.t-b.st>.6)||b.b>=2||(b.b&&!b.scored&&b.t-b.bt>.3)||b.t>5||b.p[2]>HP.z+5||Math.abs(b.p[0])>9)endShot();
       }
       NET.acc+=dt/n;
       while(NET.acc>=NH){NET.acc-=NH;stepNet(NH,shot)}
@@ -456,7 +487,7 @@ function update(dt){
     doneT+=dt;
     const k=clamp(Math.floor((doneT-.15)/.22)+1,0,3);
     if(k>starShown){starShown=k;if(k<=lastStars){tone(660+k*220,.16,'triangle',.12);buzz(12)}}
-    if(doneT>1.8)finish();
+    if(doneT>winHold())finish();
   }
 }
 
@@ -573,6 +604,12 @@ function skyFx(){
     for(let i=0;i<8;i++){const u=(T*.04+rnd())%1;tw(X(40+rnd()*640)+Math.sin(T+i)*6,Y(760-u*420),(3+rnd()*3)*k*2,rnd()*9,t===2?'#FFF1C9':'#FFFDE8')}
   }
 }
+function drawShotBall(b,q){
+  const tl=b.trail,n=tl.length,vx=n>1?tl[n-1][0]-tl[n-2][0]:0,vy=n>1?tl[n-1][1]-tl[n-2][1]:0,sp=Math.hypot(vx,vy);
+  const face=b.scored?'happy':b.b>0?'sad':Math.abs(b.s)>.45&&b.t<.6?'dizzy':null;
+  const sq=b.sq||0,st=sq>.02?1+.3*sq:1+Math.min(.22,sp*.012);
+  drawBall(q.x,q.y,BR*q.k,b.rot,{face,st:sq>.02?1/st:st,sa:sq>.02?0:Math.atan2(vy,vx)});
+}
 function drawWorld(){
   put(SP.bg,0,0);skyFx();
   for(const o of OB)groundShadow(o.p,o.r);
@@ -592,10 +629,7 @@ function drawWorld(){
     const b=shot,q=P(b.p[0],b.p[1],b.p[2]);
     b.trail.forEach((t,i)=>{ctx.globalAlpha=(i/b.trail.length)*.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t[0],t[1],t[2]*(.25+.5*i/b.trail.length),0,TAU);ctx.fill()});
     ctx.globalAlpha=1;
-    const tl=b.trail,n=tl.length,vx=n>1?tl[n-1][0]-tl[n-2][0]:0,vy=n>1?tl[n-1][1]-tl[n-2][1]:0,sp=Math.hypot(vx,vy);
-    const face=b.scored?'happy':b.b>0?'sad':Math.abs(b.s)>.45&&b.t<.6?'dizzy':null;
-    const sq=b.sq||0,st=sq>.02?1+.3*sq:1+Math.min(.22,sp*.012);
-    drawBall(q.x,q.y,BR*q.k,b.rot,{face,st:sq>.02?1/st:st,sa:sq>.02?0:Math.atan2(vy,vx)});
+    drawShotBall(b,q);
   }});
   items.sort((a,b)=>b.z-a.z);
   for(const it of items)it.f();
@@ -647,10 +681,10 @@ function drawParts(){
   ctx.globalAlpha=1;
 }
 function drawBandImage(bi,up){
-  const w=DW+OX*2+60,h=w*bi.height/bi.width,x0=-OX-30,y0=-6,n=28,amp=up?3.2:1.3,sp=up?9:2.4;
+  const w=bi.width*SP.bandK,h=bi.height*SP.bandK,x0=180-w/2,y0=-6,n=Math.round(w/15),amp=up?3.2:1.3,sp=up?9:2.4;
   if(TOP>0)ctx.drawImage(bi,0,0,bi.width,2,x0,y0-TOP,w,TOP+2);
   for(let i=0;i<n;i++){
-    const sx=bi.width*i/n,sw=bi.width/n+1,dx=x0+w*i/n,dw=w/n+.6,ph=menuT*sp-i*.55,dy=Math.sin(ph)*amp*(.4+.6*Math.sin(Math.PI*i/(n-1)));
+    const sx=bi.width*i/n,sw=bi.width/n+1,dx=x0+w*i/n,dw=w/n+.6,ph=menuT*sp-i*.55*28*w/n/BAND_W,dy=Math.sin(ph)*amp*(.4+.6*Math.sin(Math.PI*i/(n-1)));
     ctx.drawImage(bi,sx,0,sw,bi.height,dx,y0,dw,h+dy);
   }
   return y0+h*163/bi.height;
@@ -660,7 +694,7 @@ function drawBand(play){
   ctx.save();ctx.translate(0,TOP);drawBandIn(play);ctx.restore();
 }
 function drawBandIn(play){
-  const up=cheerT>0,bi=img('band'+lv.t+'.png');
+  const up=cheerT>0,bi=SP.bandImg;
   let ny=84;
   if(bi)ny=drawBandImage(bi,up);else put(SP.band,0,0);
   [30,76,284,330].forEach((x,i)=>{
@@ -686,7 +720,7 @@ function drawBandIn(play){
   ctx.save();ctx.translate(306,29-bob);
   if(pl)ctx.drawImage(pl,-46,-19,92,88*pl.height/pl.width);else panel(-42,-16,84,32,16,'#FFFFFF');
   ctx.restore();
-  const pot=done==='win'?lastStars:Math.max(1,3-thrown);
+  const pot=done==='win'?lastStars:Math.max(1,3-(shot?thrown-1:thrown));// 球还在飞时先不扣星
   for(let i=0;i<3;i++)drawStar(284+i*22,29,9.5,i<pot);
   if(!up){const s=1+.03*Math.sin(menuT*2);ctx.save();ctx.translate(180,ny);ctx.scale(s,s);txt(th.name,0,0,22,'#fff',6);ctx.restore()}
 }
@@ -707,6 +741,82 @@ function drawWinStars(){
     const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=156+TOP-(i===1?4:0);
     ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);drawStar(0,0,i===1?24:21,i<lastStars);ctx.restore();
   }
+  if(lastStars<3){
+    btn('retry',66,202+TOP,108,42,'再试一次','#FFB23E',17);
+    btn('next',186,202+TOP,108,42,'下一关','#FF6B81',17);
+  }
+}
+// 连丢 3 球后，按住球时画一支箭头，指出照现在的转速手指该往哪边甩。
+// 返回 ang：手指方向（和 flick 里的换算相反）；blocked：这条路线会撞上不动的障碍，得多转几圈。
+function guideFor(s){
+  const v=vIdeal(lv.h),vh=v*Math.cos(ELEV),mg=CURVE*s/vh,dt=1/60;
+  const fly=phi=>{
+    const p=START.slice(),q=[vh*Math.tan(phi),v*Math.sin(ELEV),vh];let blocked=false,t=0;
+    for(;t<2.5;t+=dt){
+      q[1]-=G*dt;const ax=mg*q[2],az=-mg*q[0];q[0]+=ax*dt;q[2]+=az*dt;for(let a=0;a<3;a++)p[a]+=q[a]*dt;
+      for(const o of OB)if(o.d&&!o.d.mx&&Math.hypot(p[0]-o.p[0],p[1]-o.p[1],p[2]-o.p[2])<BR*.85+o.r)blocked=true;
+      if(q[1]<0&&p[1]<HP.y)break;
+    }
+    return{x:p[0],t,blocked};
+  };
+  const h=lv.h,hx=t=>h.x+(h.mx||0)*Math.sin((T+t+.1)*(h.sp||0));// 会动的篮筐按球飞到时的位置算
+  let a=-.8,b=.8,m=0,f=null;
+  for(let i=0;i<12;i++){m=(a+b)/2;f=fly(m);if(f.x<hx(f.t))a=m;else b=m}
+  return{ang:m/.8,blocked:f.blocked};
+}
+function drawGuide(){
+  if(cover||scr!=='play'||!hand.grab||thrown<3)return '';
+  let s=clamp(hand.spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
+  const g=guideFor(s),r0=HR+58,r1=HR+168,col=g.blocked?'#D9D4E6':'#FFD45C';
+  ctx.save();ctx.translate(180,BY);ctx.rotate(g.ang);ctx.lineCap='round';ctx.lineJoin='round';
+  for(const pass of[0,1]){
+    ctx.strokeStyle=ctx.fillStyle=pass?col:INK;ctx.lineWidth=pass?7:13;
+    ctx.setLineDash([12,15]);ctx.beginPath();ctx.moveTo(0,-r0);ctx.lineTo(0,-r1+14);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(0,-r1-10);ctx.lineTo(12,-r1+10);ctx.lineTo(-12,-r1+10);ctx.closePath();ctx.lineWidth=pass?1:7;ctx.fill();ctx.stroke();
+  }
+  ctx.restore();
+  const two=OB.filter(o=>o.d&&!o.d.mx).length>1;
+  return g.blocked?(two?'少转一点，从中间过':'多转几圈才绕得开'):'往箭头方向甩';
+}
+function toolBtn(id,x,y,icon){
+  const dn=pressed===id?2:0;
+  panel(x,y+dn,44,44,16,'#FFFFFF',2.8);
+  ctx.save();ctx.translate(x+22,y+22+dn);ctx.strokeStyle=ctx.fillStyle=INK;ctx.lineWidth=3.2;ctx.lineCap='round';ctx.lineJoin='round';icon();ctx.restore();
+  hits.push({id,x,y,w:44,h:44});
+}
+function drawTools(){
+  if(cover)return;
+  const y=DH-62;
+  toolBtn('menu',12,y,()=>{for(const a of[-1,1])for(const b of[-1,1]){ctx.beginPath();rrT(a*5.5-4,b*5.5-4,8,8,2)(ctx);ctx.fill()}});
+  if(thrown>0&&!done)toolBtn('retry',12,y-54,()=>{
+    ctx.beginPath();ctx.arc(0,0,9,-.9,Math.PI*1.35);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(1,-9);ctx.lineTo(10,-12);ctx.lineTo(9.5,-2.5);ctx.closePath();ctx.fill();
+  });
+  toolBtn('mute',304,y,()=>{
+    ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-6,-4);ctx.lineTo(0,-10);ctx.lineTo(0,10);ctx.lineTo(-6,4);ctx.lineTo(-11,4);ctx.closePath();ctx.fill();
+    ctx.beginPath();
+    if(save.mute){ctx.moveTo(5,-4);ctx.lineTo(12,4);ctx.moveTo(12,-4);ctx.lineTo(5,4)}
+    else{ctx.arc(1,0,5.5,-.8,.8);ctx.moveTo(1+10.5*Math.cos(-.8),10.5*Math.sin(-.8));ctx.arc(1,0,10.5,-.8,.8)}
+    ctx.stroke();
+  });
+}
+function drawMenu(){
+  hits=[];
+  ctx.fillStyle='rgba(59,42,106,.42)';ctx.fillRect(-OX,0,DW+OX*2,DH);
+  const y=Math.max(TOP+20,(DH-394)/2);
+  panel(24,y,312,394,28,'#FFFFFF');
+  txt('选关',180,y+36,26,'#FFD45C',7);
+  txt('★ '+starTotal()+' / '+LV.length*3,180,y+66,15,'#6A6890');
+  toolBtn('close',280,y+12,()=>{ctx.beginPath();ctx.moveTo(-7,-7);ctx.lineTo(7,7);ctx.moveTo(7,-7);ctx.lineTo(-7,7);ctx.stroke()});
+  for(let i=0;i<LV.length;i++){
+    const x=40+(i%4)*71,cy=y+86+Math.floor(i/4)*74,open=i<=save.top,id='go'+i,dn=pressed===id?2:0;
+    ctx.globalAlpha=open?1:.45;
+    panel(x,cy+dn,66,64,16,!open?'#D9D4E6':i===L?'#FFE9A8':TH[LV[i].t].sky[1],i===L?4:2.6);
+    txt(''+(i+1),x+33,cy+23+dn,22,INK);
+    for(let k=0;k<3;k++)drawStar(x+15+k*18,cy+47+dn,7,k<(save.stars[i]|0));
+    ctx.globalAlpha=1;
+    if(open)hits.push({id,x,y:cy,w:66,h:64});
+  }
 }
 function drawClear(){
   ctx.fillStyle='rgba(59,42,106,.32)';ctx.fillRect(-OX,0,DW+OX*2,DH);
@@ -718,16 +828,18 @@ function drawClear(){
   const label=tot+' / '+max;ctx.font='900 30px '+FONT;const tw=ctx.measureText(label).width,x0=180-(tw+50)/2;
   drawStar(x0+20,y+108,20,true);txt(label,x0+50,y+111,30,INK,0,'left');
   txt(miss?'还有 '+miss+' 关没拿满三星':'全部三星，太强了！',180,y+156,16,'#6A6890');
-  btn('again',80,y+186,200,54,'再玩一轮','#FF6B81',22);
+  btn('menu',54,y+186,120,54,'选关补星','#FFB23E',19);
+  btn('again',186,y+186,120,54,'再玩一轮','#FF6B81',19);
   ctx.restore();
 }
 function drawPlayHud(){
   if(cover)return;
-  if(lv.tip&&thrown===0&&!hand.grab){
-    ctx.font='900 15px '+FONT;const w=ctx.measureText(lv.tip).width+30;
+  const tip=sayT>0?say:thrown===0?lv.tip:'';
+  if(tip&&!hand.grab&&!shot&&!done){
+    ctx.font='900 15px '+FONT;const w=ctx.measureText(tip).width+30;
     const pop=T<.4?Math.sin(T/.4*Math.PI/2):1,bob=Math.sin(menuT*2.5)*2;
     ctx.save();ctx.translate(180,BY-HR-48+bob);ctx.scale(pop,pop);ctx.translate(-180,-(BY-HR-48));
-    bubble(180,BY-HR-64,w,32);txt(lv.tip,180,BY-HR-47,15,INK);ctx.restore();
+    bubble(180,BY-HR-64,w,32);txt(tip,180,BY-HR-47,15,INK);ctx.restore();
   }
 }
 function render(){
@@ -736,14 +848,26 @@ function render(){
   ctx.save();
   if(shake>.3)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawWorld();
-  drawHand();drawParts();drawBand(true);drawPlayHud();drawWinStars();
+  const gt=drawGuide();drawHand();if(gt)txt(gt,180,BY+HR+24,16,'#fff',5);
+  drawParts();drawBand(true);
+  // 甩得很高的球会碰到横幅，这时把球画在横幅前面，免得看不见。
+  if(shot&&!cover){const q=P(shot.p[0],shot.p[1],shot.p[2]);if(q.y-BR*q.k<TOP+140)drawShotBall(shot,q)}
+  drawPlayHud();drawWinStars();
+  if(scr==='play')drawTools();
+  if(scr==='menu')drawMenu();
   if(scr==='clear')drawClear();
   ctx.restore();
 }
 
+let menuFrom='play';
 function act(id){
   if(id==='again'){sfx.tap();scr='play';startLevel(0)}
-  else if(id==='retry')startLevel(L);
+  else if(id==='retry'){sfx.tap();startLevel(L)}
+  else if(id==='next')finish();
+  else if(id==='menu'){sfx.tap();menuFrom=scr;hand.grab=false;hand.spin=0;scr='menu'}
+  else if(id==='close'){sfx.tap();scr=menuFrom}
+  else if(id==='mute'){save.mute=!save.mute;persist();sfx.tap()}
+  else if(id.indexOf('go')===0){sfx.tap();scr='play';save.lv=+id.slice(2);persist();startLevel(save.lv)}
   else if(id.indexOf('lv')===0)startLevel(+id.slice(2));
 }
 const pt=e=>({x:e.clientX/SC-OX,y:e.clientY/SC});
@@ -756,6 +880,7 @@ function down(e){
   hand.pid=e.pointerId;
   pressed=hitAt(p.x,p.y);
   if(pressed)return;
+  if(scr==='play'&&done==='win'&&!shot&&doneT>.35){finish();return}
   if(scr==='play'&&!done&&!shot&&left>0&&nextT<=0&&Math.hypot(p.x-180,p.y-BY)<HR+40){
     hand.grab=true;hand.sx=hand.x=p.x;hand.sy=hand.y=p.y;hand.spin=0;hand.tick=0;hand.lv=null;
     hand.samples=[{t:performance.now(),x:p.x,y:p.y}];
@@ -785,9 +910,10 @@ function up(e){
   let i=s.length-1;
   while(i>0&&t1-s[i-1].t<140){const dx=s[i].x-s[i-1].x,dy=s[i].y-s[i-1].y,l=Math.hypot(dx,dy);if(u&&l>2&&(dx*u[0]+dy*u[1])/(l*Math.hypot(u[0],u[1]))<.8)break;i--}
   const a=s[i],dt=(t1-a.t)/1000;
-  if(dt<.012){hand.spin=0;return}
+  const weak=()=>{hand.spin=0;if(Math.hypot(p.x-hand.sx,p.y-hand.sy)>18||s.length>8){say='再用力一点，往上甩';sayT=1.6}};
+  if(dt<.012){weak();return}
   const vx=(p.x-a.x)/dt,vy=(p.y-a.y)/dt,sp=Math.hypot(vx,vy);
-  if(vy>-420||sp<480||Math.abs(vx)>-vy*1.5){hand.spin=0;return}
+  if(vy>-420||sp<480||Math.abs(vx)>-vy*1.5){weak();return}
   flick(sp,Math.atan2(vx,-vy),hand.spin);
   hand.spin=0;
 }
@@ -819,9 +945,9 @@ on(window,'contextmenu',e=>e.preventDefault());
 on(window,'resize',resize);
 
 window.__sh={
-  flick,launch,act,P,
+  flick,launch,act,P,guide:guideFor,
   setCover(v){cover=!!v},
-  get state(){return{saveMode,TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
+  get state(){return{saveMode,say:sayT>0?say:'',stars:save.stars.slice(),top:save.top,mute:save.mute,hits:hits.map(h=>Object.assign({},h)),TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
   step(sec){const n=Math.round(sec*120);for(let i=0;i<n;i++)update(1/120)}
 };
 
