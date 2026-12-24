@@ -581,7 +581,8 @@ function powerTip(b){
   const v0=vIdeal(aimAt());
   for(const sp of[REF,1150,2000]){
     const v=powerOf(sp,v0);if(Math.abs(v-c.v)<.12||!rehearse(v,c.phi,c.s,c.T-T))continue;
-    say=v>c.v?'方向对了，再用力一点':'方向对了，轻一点';sayT=2;return;
+    // 会动的关卡，下一球的时机不一样，只说这一球
+    say=moving()?(v>c.v?'这球轻了':'这球重了'):v>c.v?'方向对了，再用力一点':'方向对了，轻一点';sayT=2;return;
   }
 }
 function endShot(){
@@ -946,7 +947,9 @@ function drawWinStars(){
 }
 // 预演一球：用真正的飞行算法把这一球从头飞到尾，返回进没进。不出声、不动分数，算完世界原样放回。
 // wait 是多少秒以后出手（会动的机关按那时的位置算）。没破的气球当它不在：先砸破再投也是正路。
+let viaPop=false;// 刚预演的这一球路上会不会先碰到没破的气球
 function rehearse(v,phi,s,wait){
+  const pops=OB.filter(o=>o.pop&&!o.dead);viaPop=false;
   const T0=T,rim0=rimS,gear=[...OB,...RG,GT,PD,PT].filter(Boolean).map(o=>[o,o.hit,o.on,o.dead]),b=ballOf(v,phi,s),dt=1/60;
   dry=true;sfx=HUSH;T+=wait||0;
   for(const o of RG)o.on=false;
@@ -954,6 +957,7 @@ function rehearse(v,phi,s,wait){
   while(!b.scored&&!b.b&&!b.void&&b.t<5){
     T+=dt;moveWorld();
     for(let i=0;i<4&&!b.scored;i++)stepShot(b,dt/4);
+    for(const o of pops)if(Math.hypot(b.p[0]-o.p[0],b.p[1]-o.p[1],b.p[2]-o.p[2])<o.r+BR)viaPop=true;
     if(b.p[2]>HP.z+5||Math.abs(b.p[0])>9)break;
   }
   for(const[o,hit,on,dead]of gear){o.hit=hit;if(on!==undefined)o.on=on;if(dead!==undefined)o.dead=dead;else delete o.dead}
@@ -982,7 +986,7 @@ function roughAim(s){
 function seek(s,waits){
   const mid=roughAim(s),v=powerOf(REF,vIdeal(aimAt())),n=Math.ceil(2*AIMMAX/AIMSTEP),turn=[0],o={s,ang:mid,ok:false,done:false};
   for(let i=1;i<=n;i++)turn.push(i,-i);
-  const at=i=>mid+i*AIMSTEP,fits=i=>Math.abs(at(i))<=AIMMAX+1e-6,hit=i=>fits(i)&&waits.every(w=>rehearse(v,at(i)*.8,s,w));
+  const at=i=>mid+i*AIMSTEP,fits=i=>Math.abs(at(i))<=AIMMAX+1e-6,pop={},hit=i=>fits(i)&&waits.every(w=>rehearse(v,at(i)*.8,s,w)&&(pop[i]=viaPop||pop[i],true));
   let k=0,lo=null,hi=0,up=true;
   o.step=()=>{
     if(o.done)return;
@@ -992,7 +996,7 @@ function seek(s,waits){
       const i=turn[k++];if(hit(i))lo=hi=i;
     }else if(up){if(hi-lo<8&&hit(hi+1))hi++;else up=false}
     else if(hi-lo<8&&hit(lo-1))lo--;
-    else{o.ok=o.done=true;o.ang=at(Math.round((lo+hi)/2))}
+    else{const i=Math.round((lo+hi)/2);o.ok=o.done=true;o.ang=at(i);o.pop=!!pop[i]}
   };
   return o;
 }
@@ -1033,7 +1037,7 @@ function guideText(s){
     case -3:return '逆时针多转几圈';
   }
   if(!aid)return '';
-  return aid.ok?'往箭头方向甩':moving()?'等一等，看准空档':'换个转速试试';
+  return aid.ok?aid.pop?'先砸破气球':'往箭头方向甩':moving()?'等一等，看准空档':'换个转速试试';
 }
 // 字放在球的上方：放在下面会被手指挡住，矮屏上还会出界。
 function drawGuide(){
@@ -1157,10 +1161,11 @@ function down(e){
   hand.pid=e.pointerId;
   pressed=hitAt(p.x,p.y);
   if(pressed)return;
-  if(scr==='play'&&done==='win'&&!shot&&doneT>.35){finish();if(scr!=='play')return}// 直接接着按住下一关的球，这一甩不白甩
-  if(scr==='play'&&!done&&!shot&&left>0&&nextT<=0&&Math.hypot(p.x-180,p.y-BY)<HR+40){
-    hand.grab=true;hand.sx=hand.x=p.x;hand.sy=hand.y=p.y;hand.spin=0;hand.tick=0;hand.lv=null;
-    hand.samples=[sample(e)];
+  const onBall=Math.hypot(p.x-180,p.y-BY)<HR+40;
+  if(scr==='play'&&done==='win'&&!shot&&doneT>(onBall?.1:.35)){finish();if(scr!=='play')return}// 直接接着按住下一关的球，这一甩不白甩
+  if(scr==='play'&&!done&&!shot&&left>0&&nextT<=0&&onBall){
+    hand.grab=true;hand.sx=hand.x=p.x;hand.sy=hand.y=p.y;hand.spin=0;hand.tick=0;hand.lv=null;aid=aidJob=null;
+    hand.mark=sample(e);hand.samples=[hand.mark];
     try{cv.setPointerCapture(e.pointerId)}catch(err){}
   }
 }
@@ -1172,11 +1177,13 @@ function move(e){
 }
 function track(p){
   const s=hand.samples,l=s[s.length-1],dx=p.x-l.x,dy=p.y-l.y;
-  if(Math.hypot(dx,dy)>2.5){
-    if(hand.lv){const c=hand.lv[0]*dy-hand.lv[1]*dx,d=hand.lv[0]*dx+hand.lv[1]*dy;hand.spin=clamp(hand.spin+clamp(Math.atan2(c,d),-1.1,1.1),-SPINMAX*1.05,SPINMAX*1.05)}
-    hand.lv=[dx,dy];
-    s.push(p);if(s.length>120)s.shift();
+  // 圈数隔 6 像素才算一段：点很密、手指发抖时，相邻两点的方向是乱的。力度仍用每个点
+  const m=hand.mark,ex=p.x-m.x,ey=p.y-m.y;
+  if(Math.hypot(ex,ey)>6){
+    if(hand.lv){const c=hand.lv[0]*ey-hand.lv[1]*ex,d=hand.lv[0]*ex+hand.lv[1]*ey;hand.spin=clamp(hand.spin+clamp(Math.atan2(c,d),-1.1,1.1),-SPINMAX*1.05,SPINMAX*1.05)}
+    hand.lv=[ex,ey];hand.mark=p;
   }
+  if(Math.hypot(dx,dy)>2.5){s.push(p);if(s.length>120)s.shift()}
   hand.x=p.x;hand.y=p.y;
 }
 function up(e){
@@ -1189,14 +1196,22 @@ function up(e){
   const s=hand.samples,end=sample(e),k0=end.t-s[0].t,k1=end.w-s[0].w;
   s.push(end);
   if(!(k0>k1*.3&&k0<k1*3+30))for(const q of s)q.t=q.w;// 有的环境事件时间不动或单位不对，退回收到的时间
-  const t1=end.t;
-  let u=null;for(let k=s.length-1;k>0;k--){const dx=s[k].x-s[k-1].x,dy=s[k].y-s[k-1].y;if(Math.hypot(dx,dy)>4){u=[dx,dy];break}}
-  let i=s.length-1;
-  while(i>0&&t1-s[i-1].t<140){const dx=s[i].x-s[i-1].x,dy=s[i].y-s[i-1].y,l=Math.hypot(dx,dy);if(u&&l>2&&(dx*u[0]+dy*u[1])/(l*Math.hypot(u[0],u[1]))<.8)break;i--}
+  // 从 i 往回看 ms 毫秒，返回这一段的整体方向
+  const back=(i,ms)=>{while(i>0&&Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y)<=.5)i--;// 松手前停住的那一下没有方向
+    let j=Math.max(0,i-1);while(j>0&&s[i].t-s[j-1].t<ms)j--;const x=s[i].x-s[j].x,y=s[i].y-s[j].y,l=Math.hypot(x,y)||1;return[x/l,y/l]};
+  // 第 k 小段有没有偏离方向 u；没动的不算
+  const off=(k,u)=>{const x=s[k].x-s[k-1].x,y=s[k].y-s[k-1].y,l=Math.hypot(x,y);return l>.5&&(x*u[0]+y*u[1])/l<.8};
+  // 抬手时手指常会滚一下。末尾 60 毫秒里跟这一甩的大方向不一致的小段去掉，按滚之前算
+  let n=s.length-1;const main=back(n,100);
+  for(let k=n;k>1&&end.t-s[k-1].t<60;k--)if(off(k,main))n=k-1;
+  const p1=s[n],t1=end.t,u=back(n,40);
+  // 往回找这一甩从哪里开始：隔 6 像素看方向，点再密也能分清画圈和上甩
+  const turned=i=>{let k=i-1;while(k>0&&Math.hypot(s[i].x-s[k].x,s[i].y-s[k].y)<6)k--;const x=s[i].x-s[k].x,y=s[i].y-s[k].y,l=Math.hypot(x,y);return l>4&&(x*u[0]+y*u[1])/l<.8};
+  let i=n;while(i>0&&t1-s[i-1].t<140&&!turned(i))i--;
   const a=s[i],dt=(t1-a.t)/1000;
   const weak=msg=>{hand.spin=0;if(Math.hypot(p.x-hand.sx,p.y-hand.sy)>18||s.length>8){say=msg||'再用力一点，往上甩';sayT=1.6}};
   if(dt<.012){weak();return}
-  const vx=(p.x-a.x)/dt,vy=(p.y-a.y)/dt,sp=Math.hypot(vx,vy);
+  const vx=(p1.x-a.x)/dt,vy=(p1.y-a.y)/dt,sp=Math.hypot(vx,vy);
   if(sp>=480&&Math.abs(vx)>-vy*1.5){weak('太斜了，往上甩');return}
   if(vy>-420||sp<480){weak();return}
   flick(sp,Math.atan2(vx,-vy),hand.spin);

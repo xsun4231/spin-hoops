@@ -52,7 +52,7 @@ npm run preview:card # 生成兴趣卡的网页试玩版 dist/card-preview/
 
 ## 抖音兴趣卡（douyin-card/）
 
-- `opencard/` 是兴趣卡页面：箭头自己摆，点一下投球，一轮五球。玩法在 `opencard/src/lib/card-game.ts`。平台只允许卡面用点击，所以没有甩球。每次点击都会有反应：球刚出来就点，会记下来马上投；球在飞时点，提示等一等；结果出来后点，直接换下一球。查「点了没反应」时，把 `opencard/src/pages/index/index.tsx` 的 `TAP_LOG` 改成 `true`，网页试玩版则在网址后加 `?taplog`。
+- `opencard/` 是兴趣卡页面：箭头自己摆，点一下投球，一轮五球。玩法在 `opencard/src/lib/card-game.ts`。平台只允许卡面用点击，所以没有甩球。每次点击都会有反应：球刚出来的 0.25 秒里点，球动一下但不投（箭头还在最边上，投了必丢）；球在飞时点，提示等一等；结果出来后点，直接换下一球。查「点了没反应」时，把 `opencard/src/pages/index/index.tsx` 的 `TAP_LOG` 改成 `true`，网页试玩版则在网址后加 `?taplog`。
 - `src/` 是落地页：完整 32 关。游戏本体 `src/lib/spin-hoops.js` 由 `npm run build:douyin` 从 `game/game.js` 生成，不要手改。
 - 平台工程要用 `interest-card-cli` 建，图片用 `node tools/gen-assets.cjs` 转存到平台。没转存时画面会退回画布画的替代图形。
 
