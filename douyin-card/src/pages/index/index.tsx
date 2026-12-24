@@ -153,7 +153,8 @@ export default function Index() {
   const touch = (kind: 'down' | 'move' | 'up') => (e: any) => {
     const p = readPoint(e) ?? lastRef.current
     lastRef.current = p
-    gameRef.current?.[kind](p.x, p.y)
+    // 事件自带的时间也传进去，掉帧时力度才算得准
+    gameRef.current?.[kind](p.x, p.y, typeof e?.timeStamp === 'number' ? e.timeStamp : undefined)
   }
 
   return (

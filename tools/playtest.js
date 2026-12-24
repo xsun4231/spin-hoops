@@ -32,7 +32,7 @@ function solve(i,m){
   return shots;
 }
 let fail=0;const res=[],want=[];
-const PAR={6:2,12:2,27:4,31:4};// 三星允许用几球，没列的是 1
+const PAR={6:2,12:2,27:5,31:4};// 三星允许用几球，没列的是 1
 const from=+(process.env.FROM||1)-1,to=+(process.env.TO||N);
 for(let i=from;i<to;i++){
   const m=i%3;sh.setNet(false);const p=solve(i,m);

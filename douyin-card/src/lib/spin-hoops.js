@@ -4,7 +4,7 @@
 export function createSpinHoops(o) {
   const L = {};
   const listen = (t, f) => { (L[t] = L[t] || []).push(f); };
-  const fire = (t, x, y) => (L[t] || []).forEach((f) => f({ clientX: x, clientY: y, pointerId: 1, preventDefault() {} }));
+  const fire = (t, x, y, timeStamp) => (L[t] || []).forEach((f) => f({ clientX: x, clientY: y, timeStamp, pointerId: 1, preventDefault() {} }));
   const main = {
     style: {}, addEventListener: listen, setPointerCapture() {},
     getContext: (k) => o.canvas.getContext(k),
@@ -59,39 +59,40 @@ const TH=[
 // 关卡。h 篮筐，as 辅助力度，obs 障碍球（mill 是风车）。另外的机关：
 // pops 气球（碰一下就破，本关内不再出现）；rings 光圈（同一球先全部穿过，进筐才算）；wind 横风；
 // pad 蹦床（球落上去会弹向篮筐）；gate 会开合的滑门；port 传送门（穿进去从篮筐上方掉下来）；
+// spin 投得进的转速范围（1 是转满，约 3 圈，负数是逆时针），只在有些转速投不进的关卡写，提示箭头要用；
 // g 重力倍数；need 要进几球（h.pos 是每进一球后篮筐挪去的位置）；par 三星允许用几球，默认等于 need。
 const LV=[
   {t:0,h:{x:0,y:2.9,z:6.5},as:1,tip:'按住篮球，向上一甩',hint:'flick'},
   {t:0,h:{x:1.1,y:3,z:7},as:1,tip:'往哪边甩，球就往哪边飞',hint:'flick'},
-  {t:0,h:{x:0,y:3,z:7},as:1,obs:[{f:.5,r:.34}],tip:'画圈让球转起来，往篮筐左边甩，球会往右拐回来',hint:'spin'},
-  {t:0,h:{x:-1,y:3.2,z:8},as:1,obs:[{f:.5,r:.36}],tip:'顺时针转球往右拐，逆时针转球往左拐',hint:'spin'},
+  {t:0,h:{x:0,y:3,z:7},as:1,obs:[{f:.5,r:.34}],spin:[[-1,-.5],[.5,1]],tip:'顺时针画三圈再往左甩，会拐回来',hint:'spin'},
+  {t:0,h:{x:-1,y:3.2,z:8},as:1,obs:[{f:.5,r:.36}],spin:[[-1,-.8],[.8,1]],tip:'多画几圈：顺时针右拐，逆时针左拐',hint:'spin'},
   {t:0,h:{x:0,y:3,z:7},as:1,rings:[{f:.55,r:.62}],tip:'先穿过光圈，再进筐才算'},
   {t:0,h:{x:0,y:3,z:7,mx:.8,sp:.6},as:1,tip:'篮筐会动，看准再甩'},
   {t:0,h:{x:0,y:3,z:7},as:1,par:2,pops:[{f:.5,dx:-.95,r:.44},{f:.5,r:.44},{f:.5,dx:.95,r:.44}],tip:'气球一碰就破，先砸开再投'},
   {t:0,h:{x:0,y:3,z:7.5},as:.5,obs:[{f:.5,r:.5,mx:1.2,sp:1.6}]},
   {t:1,h:{x:0,y:3,z:7},as:1,wind:1.5,tip:'有风！往风吹来的那边甩'},
   {t:1,h:{x:.8,y:3.1,z:7,tilt:18},tip:'篮筐歪了，照样能进'},
-  {t:1,h:{x:0,y:3,z:8.6},as:1,pad:{z:4.4,r:.8},tip:'篮筐太远，把球甩到蹦床上弹过去'},
-  {t:1,h:{x:0,y:3,z:8,mx:.8,sp:.7},as:.5,obs:[{f:.5,r:.5}]},
+  {t:1,h:{x:0,y:3,z:8.6},as:1,pad:{z:4.4,r:.8},spin:[[-.6,.6]],tip:'篮筐太远，把球甩到蹦床上弹过去'},
+  {t:1,h:{x:0,y:3,z:8,mx:.8,sp:.7},as:.5,obs:[{f:.5,r:.5}],spin:[[-1,-.8],[.8,1]]},
   {t:1,h:{x:-.9,y:3,z:7,pos:[[.9,3.3]]},as:1,need:2,tip:'要进两球，进一球篮筐就挪地方'},
   {t:1,h:{x:0,y:3.2,z:7,my:.6,sp:1}},
-  {t:1,h:{x:0,y:3,z:7.5},as:.5,wind:-1.6,obs:[{f:.5,r:.42}],tip:'顺着风拐，绕过去'},
+  {t:1,h:{x:0,y:3,z:7.5},as:.5,wind:-1.6,obs:[{f:.5,r:.42}],spin:[[-1,-.4]],tip:'顺着风拐，绕过去'},
   {t:1,h:{x:0,y:3,z:7.5},obs:[{f:.52,mill:2,R:.95,r:.38,sp:1.6}],tip:'风车在转，找空档'},
   {t:2,h:{x:0,y:3,z:7.5},as:.8,gate:{f:.5,w:1.1,open:1.7,sp:1.5},tip:'门会开会关，趁门开着甩'},
-  {t:2,h:{x:-1.2,y:3.1,z:7.5,tilt:-20},obs:[{f:.5,r:.5}]},
+  {t:2,h:{x:-1.2,y:3.1,z:7.5,tilt:-20},as:.4,obs:[{f:.5,r:.42}],spin:[[-1,-.6],[.9,1]]},
   {t:2,h:{x:1,y:4,z:8.5},as:.6,port:{x:-.7,y:2.6,z:4.6,r:.62},tip:'篮筐够不着，把球甩进传送门'},
   {t:2,h:{x:0,y:3,z:8.5,mx:.9,sp:.8},as:.5,obs:[{f:.5,dx:-1.1,r:.42},{f:.5,dx:1.1,r:.42}]},
-  {t:2,h:{x:0,y:3,z:7.5},as:.8,obs:[{f:.5,r:.36}],rings:[{f:.34,dx:-.72,r:.6},{f:.66,dx:-.72,r:.6}],tip:'转起来，一条弧线穿过两个光圈'},
+  {t:2,h:{x:0,y:3,z:7.5},as:.8,obs:[{f:.5,r:.36}],rings:[{f:.34,dx:-.72,r:.6},{f:.66,dx:-.72,r:.6}],spin:[[.5,1]],tip:'转起来，一条弧线穿过两个光圈'},
   {t:2,h:{x:0,y:3.1,z:7.5,mx:1.1,my:.4,sp:.9},as:.4},
-  {t:2,h:{x:0,y:3,z:8.8},as:.8,pad:{z:4.4,r:.75,mx:.9,sp:.9},tip:'蹦床会跑，等它到中间'},
-  {t:2,h:{x:1,y:3,z:8,tilt:20},obs:[{f:.52,mill:3,R:1,r:.34,sp:1.3}]},
-  {t:3,h:{x:0,y:3.2,z:8},as:.8,g:.45,obs:[{f:.5,r:.55}],tip:'这里重力小，球飞得慢，拐得更弯'},
+  {t:2,h:{x:0,y:3,z:8.8},as:.8,pad:{z:4.4,r:.75,mx:.9,sp:.9},spin:[[-.6,.7]],tip:'蹦床会跑，等它到中间'},
+  {t:2,h:{x:1,y:3,z:8,tilt:20},obs:[{f:.52,mill:3,R:1,r:.34,sp:1.3}],spin:[[-1,-.7],[-.4,1]]},
+  {t:3,h:{x:0,y:3.2,z:8},as:.8,g:.45,obs:[{f:.5,r:.55}],spin:[[-.7,-.4],[.4,.7]],tip:'这里重力小，球飞得慢，拐得更弯'},
   {t:3,h:{x:0,y:3.2,z:8.5,mx:1.2,sp:1.1},as:.5,obs:[{f:.48,r:.5,my:.5,sp:2}]},
   {t:3,h:{x:.5,y:4,z:8.5,mx:.9,sp:1.1},as:.6,port:{x:-1.35,y:2.6,z:4.6,r:.6},tip:'出口不动，篮筐会动，算好时间'},
-  {t:3,h:{x:-1,y:3,z:7.5,pos:[[1,3.4],[0,3]]},as:.6,need:3,par:4,pops:[{f:.5,dx:-.5,r:.42},{f:.5,dx:.5,r:.42}],tip:'要进三球，气球碍事就砸破它'},
-  {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},as:.5,obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]},
+  {t:3,h:{x:-1,y:3,z:7.5,pos:[[1,3.4],[0,3]]},as:.6,need:3,par:5,pops:[{f:.5,dx:-.5,r:.42},{f:.5,dx:.5,r:.42}],tip:'要进三球，气球碍事就砸破它'},
+  {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},as:.7,obs:[{f:.5,mill:2,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]},
   {t:3,h:{x:0,y:3,z:8},as:.6,wind:1.6,gate:{f:.5,w:1.05,open:1.8,sp:1.7},tip:'又有风又有门，稳住'},
-  {t:3,h:{x:0,y:3.2,z:8},as:.6,g:.45,rings:[{f:.5,r:.6,mx:.9,sp:1.1}],tip:'光圈会飘，球飞得慢，要提前甩'},
+  {t:3,h:{x:0,y:3.2,z:8},as:.6,g:.45,rings:[{f:.5,r:.6,mx:.9,sp:1.1}],spin:[[-.7,.5]],tip:'光圈会飘，球飞得慢，要提前甩'},
   {t:3,h:{x:-.9,y:3,z:8,pos:[[.9,3.3],[0,3.1]]},as:.6,need:3,par:4,obs:[{f:.5,mill:2,R:1,r:.34,sp:1.5}],tip:'最后一关：绕开风车，连进三球'}
 ];
 // 旧版只有 16 关：旧关卡号 → 现在的位置，用来换算旧存档。
@@ -100,7 +101,7 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44,TOP=0,TOPPX=0,CAPPX=0;
 let scr='play',L=0,lv=LV[0],th=TH[0],T=0,goals=0,left=0,thrown=0,done=null,doneT=0,shot=null,nextT=0;
 let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0,starShown=0,cover=false;
-let say='',sayT=0;
+let say='',sayT=0,dry=false;
 let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],RG=[],GT=null,PD=null,PT=null,GV=G,WIND=0,noNet=false,menuPage=0,parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const ART={};let artDirty=false;
@@ -201,11 +202,12 @@ function noise(d,vol){
 // 振动：小红书里用 vibrateShort（9.50+），并跳过转球时的高频小振动；其他环境用 navigator.vibrate。
 let xhsVib=false;
 if(xhsTool())xhsVersion().then(v=>{xhsVib=v!==null&&v>=9500&&xhsHas('vibrateShort')});
-const buzz=ms=>{try{
+const buzz=ms=>{if(dry)return;try{
   if(xhsTool()){if(xhsVib&&ms>=10)Promise.resolve(xhsTool().vibrateShort({type:ms>=30?'medium':'light'})).catch(()=>{});return}
   navigator.vibrate&&navigator.vibrate(ms);
 }catch(e){}};
-const sfx={
+// 预演（rehearse）时换成不出声的那一套。
+const SFX={
   tick:p=>tone(500+p*500,.05,'triangle',.06),
   throw:()=>tone(300,.18,'sine',.12,2.2),
   bounce:()=>tone(150,.12,'sine',.2,.6),
@@ -221,6 +223,8 @@ const sfx={
   fail:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.12),i*140)),
   tap:()=>tone(700,.06,'triangle',.08)
 };
+const HUSH={};for(const k in SFX)HUSH[k]=()=>{};
+let sfx=SFX;
 
 const rrT=(x,y,w,h,r)=>c=>{c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 const circT=(x,y,r)=>c=>{c.moveTo(x+r,y);c.arc(x,y,r,0,TAU);c.closePath()};
@@ -358,6 +362,7 @@ if(xhsHas('getWindowInfo'))xhsVersion().then(v=>{
 function resize(){
   const dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=window.innerWidth;H=window.innerHeight;
+  if(!(W>0&&H>0)){W=0;return}// 容器还没给尺寸，等下一帧再量
   TOPPX=Math.max(safeTop(),CAPPX);
   SC=Math.min(W/DW,(H-TOPPX)/560);S=SC*dpr;DH=H/SC;OX=(W/SC-DW)/2;TOP=TOPPX/SC;
   fitView();
@@ -403,6 +408,7 @@ function startLevel(i){
   (lv.pops||[]).forEach(o=>{const z=lv.h.z*o.f,x=lv.h.pos?o.dx||0:lv.h.x*o.f+(o.dx||0),y=yAt(z,v)+(o.dy||0);OB.push({pop:true,d:o,bx:x,by:y,r:o.r,z0:z,p:[x,y,z],hit:0})});
   const f0=F,h0=HZ;fitView();if(f0!==F||h0!==HZ)bakeStatic();
   moveWorld();netReset();bakeLevel();
+  if(lv.hint)lv.demo=guideFor(lv.hint==='spin'?1:0).ang;
 }
 function moveWorld(){
   for(const o of RG){const d=o.d,s=d.sp||0;o.x=o.bx+(d.mx||0)*Math.sin(T*s);o.y=o.by+(d.my||0)*Math.cos(T*s)}
@@ -415,20 +421,26 @@ function moveWorld(){
     else{const d=o.d,s=d.sp||0;o.p[0]=o.bx+(d.mx||0)*Math.sin(T*s);o.p[1]=o.by+(d.my||0)*Math.cos(T*s)}
   });
 }
+function ballOf(v,phi,s){
+  const vh=v*Math.cos(ELEV);
+  return{p:START.slice(),v:[vh*Math.tan(phi),v*Math.sin(ELEV),vh],s,mg:CURVE*s/vh,w:s?s*SPINMAX*1.3:6,t:0,b:0,touched:false,scored:false,st:0,rot:hand.rot,ph:null,trail:[]};
+}
 function launch(v,phi,s){
   if(shot||left<=0||done)return false;
-  const vh=v*Math.cos(ELEV);
-  shot={p:START.slice(),v:[vh*Math.tan(phi),v*Math.sin(ELEV),vh],s,mg:CURVE*s/vh,w:s?s*SPINMAX*1.3:6,t:0,b:0,touched:false,scored:false,st:0,rot:hand.rot,ph:null,trail:[]};
+  shot=ballOf(v,phi,s);shot.cast={v,phi,s,T};
   RG.forEach(o=>{o.on=false});
   left--;thrown++;sfx.throw();
   return true;
 }
 function burst(x,y,n,up){
+  if(dry)return;
   const cols=['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'];
   for(let i=0;i<n;i++){const a=Math.random()*TAU,sp=60+Math.random()*220;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(up||0),g:420,life:1+Math.random()*.8,t:0,c:cols[i%5],ci:i%5,s:3+Math.random()*4,r:Math.random()*TAU,vr:(Math.random()-.5)*12,k:i%7===6?3:i%7===5?4:i%3})}
 }
 function goal(b){
-  goals++;b.scored=true;b.st=b.t;
+  b.scored=true;b.st=b.t;
+  if(dry)return;
+  goals++;
   b.v[0]*=.15;b.v[2]*=.1;if(b.v[1]>-2)b.v[1]=-2;
   const swish=!b.touched,curve=Math.abs(b.s)>.3;
   cheerMsg=curve?'弧线球！':swish?'空心！':'好球！';
@@ -479,7 +491,7 @@ function stepShot(b,dt){
   if(!b.scored){
     if(b.ph!==null&&b.ph>0&&h<=0&&rad<RR&&(-v[0]*sn+v[1]*ct)<0&&!b.void){
       if(RG.every(o=>o.on))goal(b);
-      else{b.void=true;sfx.nope();say='要先穿过光圈，进筐才算';sayT=2.4}
+      else{b.void=true;sfx.nope();if(!dry){say='要先穿过光圈，进筐才算';sayT=2.4}}
     }
     else if(rad>.001){
       const qu=pu/rad*RR,qw=pw/rad*RR,du=pu-qu,dw=pw-qw,dist=Math.hypot(du,h,dw),lim=BR+RT;
@@ -503,7 +515,7 @@ function stepShot(b,dt){
     if(o.dead)continue;
     const dx=p[0]-o.p[0],dy=p[1]-o.p[1],dz=p[2]-o.p[2],d=Math.hypot(dx,dy,dz),lim=BR*.85+o.r;
     if(o.pop&&d<lim){// 气球：破掉，球被拖慢一截
-      o.dead=true;v[0]*=.62;v[2]*=.62;b.touched=true;b.mg*=.5;sfx.pop();buzz(12);const q=P(o.p[0],o.p[1],o.p[2]);burst(q.x,q.y,14,30);continue;
+      o.dead=b.popped=true;v[0]*=.62;v[2]*=.62;b.touched=true;b.mg*=.5;sfx.pop();buzz(12);const q=P(o.p[0],o.p[1],o.p[2]);burst(q.x,q.y,14,30);continue;
     }
     if(d<lim&&d>.0001){
       const nx=dx/d,ny=dy/d,nz=dz/d,vn=v[0]*nx+v[1]*ny+v[2]*nz;
@@ -524,6 +536,7 @@ function netReset(){
   for(let j=1;j<=NR;j++)for(let i=0;i<NC;i++)link(id(i,j),id(i+1,j),1);
 }
 function netKick(nx,ny,nz,vn){
+  if(dry)return;
   NET.still=0;
   const k=Math.min(.03,-vn*.006);
   for(let n=NC;n<NC*3;n++){const q=NET.q[n];q[0]+=nx*k;q[1]+=ny*k;q[2]+=nz*k}
@@ -562,7 +575,17 @@ function drawNet(front,k){
 }
 // 三星很快进下一关；没拿满时多停一会儿，留出点「再试一次」的时间。点屏幕可以直接跳过。
 const winHold=()=>lastStars<3?3:1.3;
+// 没进的球：方向和转速不变，只换力度就能进的话，告诉玩家是轻了还是重了。
+function powerTip(b){
+  const c=b.cast;if(!c||b.scored||b.void||b.popped||(sayT>0&&say))return;
+  const v0=vIdeal(aimAt());
+  for(const sp of[REF,1150,2000]){
+    const v=powerOf(sp,v0);if(Math.abs(v-c.v)<.12||!rehearse(v,c.phi,c.s,c.T-T))continue;
+    say=v>c.v?'方向对了，再用力一点':'方向对了，轻一点';sayT=2;return;
+  }
+}
 function endShot(){
+  if(shot&&!done)powerTip(shot);
   shot=null;nextT=goals&&!done&&lv.h.pos?.35:.1;
   if(!done&&left<=0){done='fail';doneT=0}
 }
@@ -846,7 +869,7 @@ function spinArrows(x,y,spin,idle){
   }
   ctx.globalAlpha=1;
 }
-function drawHand(){
+function drawHand(guided){
   if(done||shot||left<=0||nextT>0)return;
   let x=180,y=BY;
   if(hand.grab){const dx=hand.x-hand.sx,dy=hand.y-hand.sy,d=Math.hypot(dx,dy),k=d>50?50/d:1;x+=dx*k;y+=dy*k}
@@ -855,14 +878,15 @@ function drawHand(){
   if(hand.grab)spinArrows(x,y,hand.spin,false);
   const br=hand.grab?1+Math.min(.12,Math.abs(hand.spin)*.006)*Math.sin(menuT*30):1+.035*Math.sin(menuT*3.2);
   drawBall(x,y,HR,hand.rot,{face:hand.grab&&Math.abs(hand.spin)>9?'dizzy':ballFace,st:br});
-  if(hand.grab&&Math.abs(hand.spin)>1.9){
+  if(hand.grab&&!guided&&Math.abs(hand.spin)>1.9){
     const d=hand.spin>0?1:-1;
     txt(d>0?'往右拐 ›':'‹ 往左拐',x+d*4,y-HR-34,17,'#fff',5);
   }
   if(!hand.grab&&lv.hint&&thrown===0){
-    const u=(menuT%2.2)/2.2;let fx=180,fy=BY,a=1;
-    if(lv.hint==='spin'&&u<.6){const an=u/.6*TAU*1.5-Math.PI/2;fx+=Math.cos(an)*30;fy+=Math.sin(an)*30}
-    else{const v=lv.hint==='spin'?(u-.6)/.4:Math.min(1,u/.5);fy-=v*150+(lv.hint==='spin'?30:0);if(lv.hint==='spin')fx-=v*55;a=1-v}
+    // 示范的手势照着做就能进：要转的先画满三圈，再往预演出来的方向甩
+    const sp=lv.hint==='spin',t=menuT%(sp?3:2.2),turn=sp?1.9:0;let fx=180,fy=BY,a=1;
+    if(t<turn){const an=t/turn*TAU*3-Math.PI/2;fx+=Math.cos(an)*30;fy+=Math.sin(an)*30}
+    else{const v=Math.min(1,(t-turn)/(sp?.8:1.1)),d=v*150;fx+=Math.sin(lv.demo)*d;fy-=Math.cos(lv.demo)*d+(sp?30:0);a=1-v}
     ctx.globalAlpha=.7*a;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(fx,fy,15,0,TAU);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();ctx.globalAlpha=1;
   }
 }
@@ -920,38 +944,111 @@ function drawWinStars(){
     btn('next',186,224+TOP,108,42,'下一关','#FF6B81',17);
   }
 }
+// 预演一球：用真正的飞行算法把这一球从头飞到尾，返回进没进。不出声、不动分数，算完世界原样放回。
+// wait 是多少秒以后出手（会动的机关按那时的位置算）。没破的气球当它不在：先砸破再投也是正路。
+function rehearse(v,phi,s,wait){
+  const T0=T,rim0=rimS,gear=[...OB,...RG,GT,PD,PT].filter(Boolean).map(o=>[o,o.hit,o.on,o.dead]),b=ballOf(v,phi,s),dt=1/60;
+  dry=true;sfx=HUSH;T+=wait||0;
+  for(const o of RG)o.on=false;
+  for(const o of OB)if(o.pop)o.dead=true;
+  while(!b.scored&&!b.b&&!b.void&&b.t<5){
+    T+=dt;moveWorld();
+    for(let i=0;i<4&&!b.scored;i++)stepShot(b,dt/4);
+    if(b.p[2]>HP.z+5||Math.abs(b.p[0])>9)break;
+  }
+  for(const[o,hit,on,dead]of gear){o.hit=hit;if(on!==undefined)o.on=on;if(dead!==undefined)o.dead=dead;else delete o.dead}
+  dry=false;sfx=SFX;T=T0;rimS=rim0;moveWorld();
+  return b.scored;
+}
 // 连丢 3 球后，按住球时画一支箭头，指出照现在的转速手指该往哪边甩。
-// 返回 ang：手指方向（和 flick 里的换算相反）；blocked：这条路线会撞上不动的障碍，得多转几圈。
-function guideFor(s){
+// 先按没有障碍的路线估一个方向，再从那里往两边一格一格预演，找到能进的一段就指向它的正中。
+// 一次要预演十几到几十球，所以分到很多帧里做：step 每次只试一球，做完把 done 置真。
+const REF=1500,AIMSTEP=.05,AIMMAX=.95;// 预演用的甩手速度；手指最多能偏多少（再偏就不算往上甩了）
+function roughAim(s){
   const h=aimAt(),ay=h===lv.h?HP.y:h.y,v=vIdeal(h),vh=v*Math.cos(ELEV),mg=CURVE*s/vh,dt=1/60;
   const fly=phi=>{
-    const p=START.slice(),q=[vh*Math.tan(phi),v*Math.sin(ELEV),vh];let blocked=false,miss=false,t=0;
-    for(;t<2.5;t+=dt){
-      const z0=p[2];q[1]-=GV*dt;const ax=mg*q[2]+WIND,az=-mg*q[0];q[0]+=ax*dt;q[2]+=az*dt;for(let a=0;a<3;a++)p[a]+=q[a]*dt;
-      for(const o of RG)if(!o.d.mx&&z0<o.z&&p[2]>=o.z&&Math.hypot(p[0]-o.x,p[1]-o.y)>o.r)miss=true;
-      for(const o of OB)if(o.d&&!o.pop&&!o.d.mx&&Math.hypot(p[0]-o.p[0],p[1]-o.p[1],p[2]-o.p[2])<BR*.85+o.r)blocked=true;
-      if(q[1]<0&&p[1]<ay)break;
+    const p=START.slice(),q=[vh*Math.tan(phi),v*Math.sin(ELEV),vh];let t=0;
+    for(;t<2.5&&!(q[1]<0&&p[1]<ay);t+=dt){
+      q[1]-=GV*dt;const ax=mg*q[2]+WIND,az=-mg*q[0];q[0]+=ax*dt;q[2]+=az*dt;for(let a=0;a<3;a++)p[a]+=q[a]*dt;
     }
-    return{x:p[0],t,blocked,miss};
+    return{x:p[0],t};
   };
   const hx=t=>(h===PD?PD.bx:h.x)+(h.mx||0)*Math.sin((T+t+.1)*(h.sp||0));// 会动的篮筐按球飞到时的位置算
-  let a=-.8,b=.8,m=0,f=null;
-  for(let i=0;i<12;i++){m=(a+b)/2;f=fly(m);if(f.x<hx(f.t))a=m;else b=m}
-  return{ang:m/.8,blocked:f.blocked,miss:f.miss};
+  let a=-.8,b=.8,m=0;
+  for(let i=0;i<12;i++){m=(a+b)/2;const f=fly(m);if(f.x<hx(f.t))a=m;else b=m}
+  return clamp(m/.8,-AIMMAX,AIMMAX);
 }
+// waits：出手时刻，都能进才算数。会动的关卡给几个时刻，免得刚看到箭头就过时。
+function seek(s,waits){
+  const mid=roughAim(s),v=powerOf(REF,vIdeal(aimAt())),n=Math.ceil(2*AIMMAX/AIMSTEP),turn=[0],o={s,ang:mid,ok:false,done:false};
+  for(let i=1;i<=n;i++)turn.push(i,-i);
+  const at=i=>mid+i*AIMSTEP,fits=i=>Math.abs(at(i))<=AIMMAX+1e-6,hit=i=>fits(i)&&waits.every(w=>rehearse(v,at(i)*.8,s,w));
+  let k=0,lo=null,hi=0,up=true;
+  o.step=()=>{
+    if(o.done)return;
+    if(lo===null){
+      while(k<turn.length&&!fits(turn[k]))k++;
+      if(k>=turn.length){o.done=true;return}
+      const i=turn[k++];if(hit(i))lo=hi=i;
+    }else if(up){if(hi-lo<8&&hit(hi+1))hi++;else up=false}
+    else if(hi-lo<8&&hit(lo-1))lo--;
+    else{o.ok=o.done=true;o.ang=at(Math.round((lo+hi)/2))}
+  };
+  return o;
+}
+const moving=()=>!!(GT||MILLS.length||lv.h.sp||(PD&&PD.mx)||OB.some(o=>o.d&&o.d.sp)||RG.some(o=>o.d.sp));
+// 这一关只有某些转速投得进时（关卡里的 spin），看现在差在哪：0 没问题，1 多转，-1 少转，2 换方向，±3 顺/逆时针多转。
+function spinAdvice(s){
+  const ok=lv.spin;
+  if(!ok||ok.some(q=>s>=q[0]-.03&&s<=q[1]+.03))return 0;
+  let e=0,d=9;for(const q of ok)for(const x of q)if(Math.abs(x-s)<d){d=Math.abs(x-s);e=x}
+  if(Math.abs(s)<.1)return ok.length>1?1:e>0?3:-3;
+  return e*s<0?2:Math.abs(e)>Math.abs(s)?1:-1;
+}
+// 给测试用：一口气算完现在就出手的方向。
+function guideFor(s){
+  const o=seek(s,[0]);while(!o.done)o.step();
+  return{ang:o.ang,ok:o.ok,advice:spinAdvice(s)};
+}
+let aid=null,aidJob=null;// aid 是最近一次算完的结果
+function stepGuide(){
+  if(cover||scr!=='play'||!hand.grab||thrown<3){aid=aidJob=null;return}
+  let s=clamp(hand.spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
+  const mv=moving();
+  if(!aidJob){
+    if(!mv&&aid&&aid.ok&&Math.abs(aid.s-s)<.03)return;// 不动的关卡、转速没变，不用重算
+    aidJob=seek(s,mv?[.3,.55,.8]:[0]);
+  }
+  const t0=performance.now();
+  for(let i=0;i<8&&!aidJob.done;i++){aidJob.step();if(performance.now()-t0>4)break}
+  if(aidJob.done){aid=aidJob;aidJob=null}
+}
+function guideText(s){
+  const why=RG.length?'才穿得过光圈':'才绕得开';
+  switch(spinAdvice(s)){
+    case 1:return '多转几圈，'+why;
+    case -1:return '少转一点，拐过头了';
+    case 2:return '换个方向转，'+why;
+    case 3:return '顺时针多转几圈';
+    case -3:return '逆时针多转几圈';
+  }
+  if(!aid)return '';
+  return aid.ok?'往箭头方向甩':moving()?'等一等，看准空档':'换个转速试试';
+}
+// 字放在球的上方：放在下面会被手指挡住，矮屏上还会出界。
 function drawGuide(){
   if(cover||scr!=='play'||!hand.grab||thrown<3)return '';
-  let s=clamp(hand.spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
-  const g=guideFor(s),r0=HR+58,r1=HR+168,col=g.blocked||g.miss?'#D9D4E6':'#FFD45C';
-  ctx.save();ctx.translate(180,BY);ctx.rotate(g.ang);ctx.lineCap='round';ctx.lineJoin='round';
+  const s=clamp(hand.spin/SPINMAX,-1,1),msg=guideText(s);
+  if(!aid)return msg;
+  const r0=HR+58,r1=HR+168,col=aid.ok&&!spinAdvice(s)?'#FFD45C':'#D9D4E6';
+  ctx.save();ctx.translate(180,BY);ctx.rotate(aid.ang);ctx.lineCap='round';ctx.lineJoin='round';
   for(const pass of[0,1]){
     ctx.strokeStyle=ctx.fillStyle=pass?col:INK;ctx.lineWidth=pass?7:13;
     ctx.setLineDash([12,15]);ctx.beginPath();ctx.moveTo(0,-r0);ctx.lineTo(0,-r1+14);ctx.stroke();ctx.setLineDash([]);
     ctx.beginPath();ctx.moveTo(0,-r1-10);ctx.lineTo(12,-r1+10);ctx.lineTo(-12,-r1+10);ctx.closePath();ctx.lineWidth=pass?1:7;ctx.fill();ctx.stroke();
   }
   ctx.restore();
-  const two=OB.filter(o=>o.d&&!o.pop&&!o.d.mx).length>1;
-  return g.blocked?(two?'少转一点，从中间过':'多转几圈才绕得开'):g.miss?(s<0?'换个方向转，才穿得过光圈':'多转几圈，才穿得过光圈'):'往箭头方向甩';
+  return msg;
 }
 function toolBtn(id,x,y,icon){
   const dn=pressed===id?2:0;
@@ -1027,7 +1124,7 @@ function render(){
   ctx.save();
   if(shake>.3)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawWorld();
-  const gt=drawGuide();drawHand();if(gt)txt(gt,180,BY+HR+24,16,'#fff',5);
+  const gt=drawGuide();drawHand(!!gt);if(gt)txt(gt,180,BY-HR-34,16,'#fff',5);
   drawParts();drawTop();
   drawPlayHud();drawWinStars();
   if(scr==='play')drawTools();
@@ -1049,6 +1146,8 @@ function act(id){
   else if(id.indexOf('lv')===0)startLevel(+id.slice(2));
 }
 const pt=e=>({x:e.clientX/SC-OX,y:e.clientY/SC});
+// 一个采样点。t 是事件自带的时间，w 是收到它的时间：掉帧时事件会晚到，按 w 算速度就不准。
+const sample=e=>{const p=pt(e),w=performance.now();return{t:typeof e.timeStamp==='number'?e.timeStamp:w,w,x:p.x,y:p.y}};
 const hitAt=(x,y)=>{for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)return h.id}return null};
 function down(e){
   if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(err){}}
@@ -1058,20 +1157,25 @@ function down(e){
   hand.pid=e.pointerId;
   pressed=hitAt(p.x,p.y);
   if(pressed)return;
-  if(scr==='play'&&done==='win'&&!shot&&doneT>.35){finish();return}
+  if(scr==='play'&&done==='win'&&!shot&&doneT>.35){finish();if(scr!=='play')return}// 直接接着按住下一关的球，这一甩不白甩
   if(scr==='play'&&!done&&!shot&&left>0&&nextT<=0&&Math.hypot(p.x-180,p.y-BY)<HR+40){
     hand.grab=true;hand.sx=hand.x=p.x;hand.sy=hand.y=p.y;hand.spin=0;hand.tick=0;hand.lv=null;
-    hand.samples=[{t:performance.now(),x:p.x,y:p.y}];
+    hand.samples=[sample(e)];
     try{cv.setPointerCapture(e.pointerId)}catch(err){}
   }
 }
 function move(e){
   if(!hand.grab||e.pointerId!==hand.pid)return;
-  const p=pt(e),s=hand.samples,l=s[s.length-1],dx=p.x-l.x,dy=p.y-l.y;
+  // 掉帧时浏览器会把中间的点合并成一个事件，拆开来用，圈数和速度才准
+  const all=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
+  for(const q of all.length?all:[e])track(sample(q));
+}
+function track(p){
+  const s=hand.samples,l=s[s.length-1],dx=p.x-l.x,dy=p.y-l.y;
   if(Math.hypot(dx,dy)>2.5){
     if(hand.lv){const c=hand.lv[0]*dy-hand.lv[1]*dx,d=hand.lv[0]*dx+hand.lv[1]*dy;hand.spin=clamp(hand.spin+clamp(Math.atan2(c,d),-1.1,1.1),-SPINMAX*1.05,SPINMAX*1.05)}
     hand.lv=[dx,dy];
-    s.push({t:performance.now(),x:p.x,y:p.y});if(s.length>40)s.shift();
+    s.push(p);if(s.length>120)s.shift();
   }
   hand.x=p.x;hand.y=p.y;
 }
@@ -1082,21 +1186,29 @@ function up(e){
   if(pressed){const id=pressed;pressed=null;if(hitAt(p.x,p.y)===id)act(id);return}
   if(!hand.grab)return;
   hand.grab=false;
-  const s=hand.samples,t1=performance.now();
-  s.push({t:t1,x:p.x,y:p.y});
+  const s=hand.samples,end=sample(e),k0=end.t-s[0].t,k1=end.w-s[0].w;
+  s.push(end);
+  if(!(k0>k1*.3&&k0<k1*3+30))for(const q of s)q.t=q.w;// 有的环境事件时间不动或单位不对，退回收到的时间
+  const t1=end.t;
   let u=null;for(let k=s.length-1;k>0;k--){const dx=s[k].x-s[k-1].x,dy=s[k].y-s[k-1].y;if(Math.hypot(dx,dy)>4){u=[dx,dy];break}}
   let i=s.length-1;
   while(i>0&&t1-s[i-1].t<140){const dx=s[i].x-s[i-1].x,dy=s[i].y-s[i-1].y,l=Math.hypot(dx,dy);if(u&&l>2&&(dx*u[0]+dy*u[1])/(l*Math.hypot(u[0],u[1]))<.8)break;i--}
   const a=s[i],dt=(t1-a.t)/1000;
-  const weak=()=>{hand.spin=0;if(Math.hypot(p.x-hand.sx,p.y-hand.sy)>18||s.length>8){say='再用力一点，往上甩';sayT=1.6}};
+  const weak=msg=>{hand.spin=0;if(Math.hypot(p.x-hand.sx,p.y-hand.sy)>18||s.length>8){say=msg||'再用力一点，往上甩';sayT=1.6}};
   if(dt<.012){weak();return}
   const vx=(p.x-a.x)/dt,vy=(p.y-a.y)/dt,sp=Math.hypot(vx,vy);
-  if(vy>-420||sp<480||Math.abs(vx)>-vy*1.5){weak();return}
+  if(sp>=480&&Math.abs(vx)>-vy*1.5){weak('太斜了，往上甩');return}
+  if(vy>-420||sp<480){weak();return}
   flick(sp,Math.atan2(vx,-vy),hand.spin);
   hand.spin=0;
 }
+// 甩手速度换成出手速度：越用力越远，辅助大的关卡差得少一些。
+function powerOf(sp,v0){
+  const q=Math.sqrt(lv.g||1);
+  return clamp(v0+1.5*q*(1-.7*(lv.as||0))*Math.log(sp/1300),v0-2.5*q,v0+1.6*q);
+}
 function flick(sp,ang,spin){
-  const v0=vIdeal(aimAt()),q=Math.sqrt(lv.g||1),v=clamp(v0+1.5*q*(1-.7*(lv.as||0))*Math.log(sp/1300),v0-2.5*q,v0+1.6*q),phi=clamp(ang*.8,-.8,.8);
+  const v0=vIdeal(aimAt()),v=powerOf(sp,v0),phi=clamp(ang*.8,-.8,.8);
   let s=clamp(spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
   return launch(v,phi,s);
 }
@@ -1111,7 +1223,7 @@ if(typeof window.PointerEvent==='function'){
 }else{
   const tw=f=>e=>{
     const ts=e.changedTouches||[];
-    for(let i=0;i<ts.length;i++){const t=ts[i];f({clientX:t.clientX,clientY:t.clientY,pointerId:t.identifier})}
+    for(let i=0;i<ts.length;i++){const t=ts[i];f({clientX:t.clientX,clientY:t.clientY,pointerId:t.identifier,timeStamp:e.timeStamp})}
     if(e.cancelable&&e.preventDefault)e.preventDefault();
   };
   on(cv,'touchstart',tw(down),{passive:false});
@@ -1123,7 +1235,8 @@ on(window,'contextmenu',e=>e.preventDefault());
 on(window,'resize',resize);
 
 window.__sh={
-  flick,launch,act,P,guide:guideFor,
+  flick,launch,act,P,guide:guideFor,rehearse,
+  aid(){const s=clamp(hand.spin/SPINMAX,-1,1);return{ok:!!(aid&&aid.ok)&&!spinAdvice(s),ang:aid?aid.ang:0,msg:guideText(s)}},
   setCover(v){cover=!!v},setNet(v){noNet=!v},levels:LV.length,oldMap:OLD,
   get state(){return{saveMode,say:sayT>0?say:'',stars:save.stars.slice(),top:save.top,mute:save.mute,hits:hits.map(h=>Object.assign({},h)),TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(aimAt()),need:needOf(),T,rings:RG.map(o=>o.on),pops:OB.filter(o=>o.dead).length,ball:{x:180,y:BY},view:{SC,OX,DH}}},
   step(sec){const n=Math.round(sec*120);for(let i=0;i<n;i++)update(1/120)}
@@ -1131,11 +1244,13 @@ window.__sh={
 
 let last=0;
 function frame(ts){
+  requestAnimationFrame(frame);
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(!W)resize();
+  if(!W)return;
   if(artDirty){artDirty=false;bakeStatic();bakeLevel()}
   ballFace=done==='win'?'happy':done==='fail'?'sad':null;
-  update(dt);render();
-  requestAnimationFrame(frame);
+  update(dt);stepGuide();render();
 }
 startLevel(save.lv);scr='play';
 resize();
@@ -1143,9 +1258,9 @@ requestAnimationFrame(frame);
 
   }
   return {
-    down: (x, y) => fire('pointerdown', x, y),
-    move: (x, y) => fire('pointermove', x, y),
-    up: (x, y) => fire('pointerup', x, y),
+    down: (x, y, time) => fire('pointerdown', x, y, time),
+    move: (x, y, time) => fire('pointermove', x, y, time),
+    up: (x, y, time) => fire('pointerup', x, y, time),
     cancel: () => fire('pointercancel', 0, 0),
     pause() { paused = true; stopFrame(); fire('pointercancel', 0, 0); },
     resume() { paused = false; schedule(); },

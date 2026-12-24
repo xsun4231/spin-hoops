@@ -11,9 +11,9 @@ export type SpinHoopsOptions = {
   storage: { getItem: (k: string) => string | null; setItem: (k: string, v: string) => void }
 }
 export type SpinHoops = {
-  down: (x: number, y: number) => void
-  move: (x: number, y: number) => void
-  up: (x: number, y: number) => void
+  down: (x: number, y: number, time?: number) => void
+  move: (x: number, y: number, time?: number) => void
+  up: (x: number, y: number, time?: number) => void
   cancel: () => void
   pause: () => void
   resume: () => void

@@ -11,7 +11,7 @@ const out=`/* eslint-disable */
 export function createSpinHoops(o) {
   const L = {};
   const listen = (t, f) => { (L[t] = L[t] || []).push(f); };
-  const fire = (t, x, y) => (L[t] || []).forEach((f) => f({ clientX: x, clientY: y, pointerId: 1, preventDefault() {} }));
+  const fire = (t, x, y, timeStamp) => (L[t] || []).forEach((f) => f({ clientX: x, clientY: y, timeStamp, pointerId: 1, preventDefault() {} }));
   const main = {
     style: {}, addEventListener: listen, setPointerCapture() {},
     getContext: (k) => o.canvas.getContext(k),
@@ -54,9 +54,9 @@ export function createSpinHoops(o) {
 ${src}
   }
   return {
-    down: (x, y) => fire('pointerdown', x, y),
-    move: (x, y) => fire('pointermove', x, y),
-    up: (x, y) => fire('pointerup', x, y),
+    down: (x, y, time) => fire('pointerdown', x, y, time),
+    move: (x, y, time) => fire('pointermove', x, y, time),
+    up: (x, y, time) => fire('pointerup', x, y, time),
     cancel: () => fire('pointercancel', 0, 0),
     pause() { paused = true; stopFrame(); fire('pointercancel', 0, 0); },
     resume() { paused = false; schedule(); },

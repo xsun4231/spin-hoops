@@ -8,6 +8,7 @@ import { useOpenCardCanvas } from '@/lib/use-open-card-canvas'
 import './index.css'
 
 const FRAME_MS = 16
+const TAP_LOG = false // 查「点了没反应」时改成 true：每次点击在控制台记一行，看平台送没送到、游戏怎么处理的
 const TITLES = ['手滑了，再来', '热热身', '有点手感', '越投越准', '差一球全中', '五球全中！']
 const miniAppPreloadAppList = [APP_ID].filter((id) => id.length > 0)
 
@@ -102,23 +103,28 @@ export default function IndexPage() {
       .catch((error: unknown) => console.error('[spin-hoops] open landing failed', error))
   }
 
+  const tap = () => {
+    const how = game.tap()
+    if (TAP_LOG) console.info('[spin-hoops] tap', Date.now(), how)
+  }
+
   const made = state.shots.filter((s) => s === 'hit').length
   const over = state.phase === 'over'
 
   return (
     <View className="widget-root sh-root">
-      <View className="widget-body sh-stage" onClick={() => game.tap()} __lynx_timing_flag="__lynx_timing_actual_fmp">
+      <View className="widget-body sh-stage" onClick={tap} __lynx_timing_flag="__lynx_timing_actual_fmp">
         <Canvas id="hoop-canvas" type="2d" className="sh-canvas" />
       </View>
 
-      <View className="sh-dots" onClick={() => game.tap()}>
+      <View className="sh-dots">
         {Array.from({ length: TOTAL }, (_, i) => (
           <View key={i} className={`sh-dot ${state.shots[i] ? `is-${state.shots[i]}` : i === state.round && !over ? 'is-now' : ''}`} />
         ))}
       </View>
 
       {state.tip && !failed ? (
-        <View className="sh-tip" onClick={() => game.tap()}>
+        <View className="sh-tip">
           <Text className="sh-tip-text">{state.tip}</Text>
         </View>
       ) : null}
@@ -127,6 +133,9 @@ export default function IndexPage() {
           <Text className={state.cheer === '差一点' ? 'sh-cheer-text is-miss' : 'sh-cheer-text'}>{state.cheer}</Text>
         </View>
       ) : null}
+
+      {/* 提示和喝彩会随时出现、消失，点击统一由最上面这一层接，不会点到一半目标没了 */}
+      <View className="sh-tap" onClick={tap} />
 
       {over ? (
         <View className="sh-over">

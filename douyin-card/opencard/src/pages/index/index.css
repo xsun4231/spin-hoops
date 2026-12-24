@@ -13,6 +13,7 @@
 }
 
 .sh-stage,
+.sh-tap,
 .sh-canvas {
   position: absolute;
   left: 0;

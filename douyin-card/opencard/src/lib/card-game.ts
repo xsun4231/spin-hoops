@@ -5,9 +5,11 @@
 export type Shot = 'hit' | 'miss'
 export type Phase = 'aim' | 'fly' | 'over'
 export type CardState = { phase: Phase; round: number; shots: Shot[]; tip: string; cheer: string }
+// 一次点击被怎么处理：投出、先记下马上投、跳到下一球、球还在飞、连点忽略、一轮已结束
+export type Tap = 'throw' | 'queued' | 'skip' | 'flying' | 'double' | 'over'
 export type Pic = { width: number; height: number }
 export type CardGame = {
-  tap: () => void
+  tap: () => Tap
   restart: () => void
   step: (dt: number) => void
   draw: () => void
@@ -17,7 +19,8 @@ export type CardGame = {
 }
 
 type Vec = [number, number, number]
-type Round = { x: number; move: number; speed: number; spin: number; block: boolean; swing: number; tip: string }
+// big：篮筐放大几倍，第一球放宽，让第一次玩的人先进一个
+type Round = { x: number; big: number; move: number; speed: number; spin: number; block: boolean; swing: number; tip: string }
 type Bit = { x: number; y: number; vx: number; vy: number; t: number; life: number; pic: string; size: number; rot: number; vr: number }
 
 export const TOTAL = 5
@@ -33,6 +36,7 @@ const ELEV = (60 * Math.PI) / 180
 const START: Vec = [0, 0.35, 0]
 const HZ = 5.4 // 篮筐离人多远
 const HY = 2.7
+const READY = 0.25 // 新球出来多久后才能投
 const SPAN = 0.55 // 箭头摆到多斜
 const TD = (HZ * G) / (2 * Math.cos(ELEV) ** 2 * (HZ * Math.tan(ELEV) - (HY - START[1])))
 const V0 = Math.sqrt(TD * HZ)
@@ -46,11 +50,11 @@ const range = (a: number, b: number) => a + Math.random() * (b - a)
 function makeRounds(): Round[] {
   const s = pickSign()
   return [
-    { x: range(-0.4, 0.4), move: 0, speed: 0, spin: 0, block: false, swing: 1.9, tip: '箭头对准篮筐，点一下投球' },
-    { x: s * range(0.9, 1.3), move: 0, speed: 0, spin: 0, block: false, swing: 2.1, tip: '篮筐挪到边上了' },
-    { x: 0, move: 1, speed: 1.1, spin: 0, block: false, swing: 2, tip: '篮筐会动，要提前一点' },
-    { x: 0, move: 0, speed: 0, spin: s, block: true, swing: 1.9, tip: '有东西挡路，投弧线球绕过去' },
-    { x: 0, move: 0.4, speed: 0.9, spin: -s, block: true, swing: 2.1, tip: '最后一球：绕过去，还要追上篮筐' },
+    { x: range(-0.4, 0.4), big: 1.25, move: 0, speed: 0, spin: 0, block: false, swing: 1.6, tip: '箭头对准篮筐，点一下投球' },
+    { x: s * range(0.9, 1.3), big: 1, move: 0, speed: 0, spin: 0, block: false, swing: 2.1, tip: '篮筐挪到边上了' },
+    { x: 0, big: 1, move: 1, speed: 1.1, spin: 0, block: false, swing: 2, tip: '篮筐会动，要提前一点' },
+    { x: 0, big: 1, move: 0, speed: 0, spin: s, block: true, swing: 1.9, tip: '有东西挡路，投弧线球绕过去' },
+    { x: 0, big: 1, move: 0.35, speed: 0.9, spin: -s, block: true, swing: 1.9, tip: '最后一球：绕过去，还要追上篮筐' },
   ]
 }
 
@@ -69,14 +73,19 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
   let T = 0
   let aimT = 0
   let wait = 0
+  let queued = false // 新球刚出来就点了：记下来，能投时立刻投
+  let skipped = false // 这一球是点掉等待换来的，紧跟着的第二下不当成投球
+  let poke = 0 // 点到了但不投球时，球或提示动一下
+  let early = false
   let hopT = 0
   let hoopX = rounds[0].x
+  let hoopR = RR * rounds[0].big
   let hitT = 0
   let ball: { p: Vec; v: Vec; rot: number; scored: boolean; touched: boolean; done: boolean; t: number; trail: Array<[number, number, number]> } | null = null
   let bits: Bit[] = []
 
   const cur = () => rounds[Math.min(round, TOTAL - 1)]
-  const state = (): CardState => ({ phase, round, shots: shots.slice(), tip: phase === 'aim' ? cur().tip : '', cheer })
+  const state = (): CardState => ({ phase, round, shots: shots.slice(), tip: phase === 'aim' ? cur().tip : early ? '等这球落下来再投' : '', cheer })
   const emit = () => onChange(state())
   const P = (x: number, y: number, z: number) => {
     const k = F / (z - CAMZ)
@@ -112,9 +121,10 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
   function settle(res: Shot) {
     if (!ball || ball.done) return
     ball.done = true
+    early = false
     shots = shots.concat(res)
     cheer = res === 'hit' ? (cur().spin ? '弧线球！' : ball.touched ? '好球！' : '空心！') : '差一点'
-    wait = res === 'hit' ? 1.15 : 0.8
+    wait = res === 'hit' ? 0.95 : 0.65
     if (res === 'hit') {
       hopT = 1.3
       hitT = 1
@@ -148,13 +158,13 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
         v[2] -= dz * 9 * dt
       }
       if (h0 > 0 && h <= 0 && v[1] < 0) {
-        if (rad < RR - 0.08) {
+        if (rad < hoopR - 0.08) {
           b.scored = true
           v[0] = 0
           v[2] = 0
           v[1] = Math.max(v[1], -3)
           settle('hit')
-        } else if (rad < RR + BR) {
+        } else if (rad < hoopR + BR) {
           b.touched = true
           dx /= rad || 1
           dz /= rad || 1
@@ -185,25 +195,38 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
         }
       }
     }
+    // 已经掉到篮筐下面，不可能再进，不用等它落地
+    if (!b.scored && v[1] < 0 && p[1] < HY - 0.6) settle('miss')
     if (p[1] < BR && v[1] < 0) {
       p[1] = BR
       v[1] = -v[1] * 0.5
       v[0] *= 0.7
       v[2] *= 0.6
-      if (!b.scored) settle('miss')
     }
     if (b.t > 4 && !b.scored) settle('miss')
   }
   const blockX = () => 0
 
+  function shoot() {
+    queued = skipped = false
+    ball = { p: [START[0], START[1], START[2]], v: launch(angle()), rot: 0, scored: false, touched: false, done: false, t: 0, trail: [] }
+    phase = 'fly'
+    emit()
+  }
+
   function step(dt: number) {
     T += dt
     if (hopT > 0) hopT -= dt
     hitT *= Math.pow(0.03, dt)
-    if (phase === 'aim') aimT += dt
+    if (poke > 0) poke -= dt
+    if (phase === 'aim') {
+      aimT += dt
+      if (queued && aimT >= READY) shoot()
+    }
     const r = cur()
     if (phase !== 'over') {
       const goal = r.x + r.move * Math.sin(T * r.speed * 1.6)
+      hoopR += (RR * r.big - hoopR) * Math.min(1, dt * 7)
       hoopX = ball ? (ball.scored ? hoopX : goal) : hoopX + (goal - hoopX) * Math.min(1, dt * 7)
     }
     if (ball) {
@@ -220,6 +243,7 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
           cheer = ''
           round++
           aimT = 0
+          queued = false
           phase = round >= TOTAL ? 'over' : 'aim'
           if (phase === 'over' && shots.filter((s) => s === 'hit').length >= 3) burst(W / 2, H * 0.3, 40)
           emit()
@@ -310,7 +334,7 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
     if (!ctx) return
     const q = P(hoopX, HY, HZ)
     const k = q.k
-    const rx = RR * k
+    const rx = hoopR * k
     const ry = rx * 0.3
     if (!front) {
       const g = P(hoopX, 0, HZ + RR)
@@ -404,7 +428,7 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
   function drawHeld() {
     if (!ctx) return
     const q = P(START[0], START[1], START[2])
-    const r = BR * q.k
+    const r = BR * q.k * (1 + 0.18 * Math.sin(Math.max(0, poke) * 5 * Math.PI))
     ctx.fillStyle = 'rgba(59,42,106,.2)'
     oval(q.x, q.y + r + 3, r * 0.8, r * 0.2)
     ctx.fill()
@@ -458,10 +482,28 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
 
   return {
     tap() {
-      if (phase !== 'aim' || aimT < 0.25) return
-      ball = { p: [START[0], START[1], START[2]], v: launch(angle()), rot: 0, scored: false, touched: false, done: false, t: 0, trail: [] }
-      phase = 'fly'
-      emit()
+      if (phase === 'over') return 'over'
+      if (phase === 'fly') {
+        if (ball?.done) {
+          // 结果已经出来了，点一下直接换下一球
+          wait = 0
+          skipped = true
+          return 'skip'
+        }
+        if (!early) {
+          early = true
+          emit()
+        }
+        return 'flying'
+      }
+      if (aimT < READY) {
+        poke = 0.2
+        if (skipped) return 'double'
+        queued = true
+        return 'queued'
+      }
+      shoot()
+      return 'throw'
     },
     restart() {
       if (phase !== 'over') return
@@ -470,6 +512,8 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
       shots = []
       cheer = ''
       aimT = 0
+      skipped = true // 点「再来一轮」手快多点一下，不当成投球
+      queued = false
       bits = []
       phase = 'aim'
       emit()

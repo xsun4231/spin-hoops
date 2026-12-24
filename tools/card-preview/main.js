@@ -20,7 +20,8 @@ function size(w,h){
 }
 document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>size(+b.dataset.w,+b.dataset.h));
 size(343,300);
-for(const id of['stage','dots','tip'])$(id).onclick=()=>card.tap();$('again').onclick=()=>card.restart();
+// 网址后面加 ?taplog，每次点击在控制台记一行
+const taplog=/[?&]taplog/.test(location.search);$('tap').onclick=()=>{const how=card.tap();if(taplog)console.info('[spin-hoops] tap',Date.now(),how)};$('again').onclick=()=>card.restart();
 let full=null,onCard=true,last=0;
 (function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(onCard){card.step(dt);card.draw()}requestAnimationFrame(loop)})(0);
 const mem={};const storage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return mem[k]||null}},setItem:(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}};
@@ -29,7 +30,7 @@ $('go').onclick=()=>{
   if(full){full.resume();return}
   const c=$('game');
   full=createSpinHoops({canvas:c,width:innerWidth,height:innerHeight,dpr:Math.min(2.5,dpr),top:48,createCanvas:()=>document.createElement('canvas'),createImage:()=>new Image(),art:f=>'art/'+f,raf:cb=>{const i=requestAnimationFrame(cb);return()=>cancelAnimationFrame(i)},storage});
-  c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch(x){}full.down(e.clientX,e.clientY)});
-  c.addEventListener('pointermove',e=>full.move(e.clientX,e.clientY));c.addEventListener('pointerup',e=>full.up(e.clientX,e.clientY));c.addEventListener('pointercancel',()=>full.cancel());
+  c.addEventListener('pointerdown',e=>{try{c.setPointerCapture(e.pointerId)}catch(x){}full.down(e.clientX,e.clientY,e.timeStamp)});
+  c.addEventListener('pointermove',e=>{const all=e.getCoalescedEvents?e.getCoalescedEvents():[];for(const q of all.length?all:[e])full.move(q.clientX,q.clientY,q.timeStamp)});c.addEventListener('pointerup',e=>full.up(e.clientX,e.clientY,e.timeStamp));c.addEventListener('pointercancel',()=>full.cancel());
 };
 $('back').onclick=()=>{if(full)full.pause();$('full').style.display='none';$('feed').style.display='flex';onCard=true};
