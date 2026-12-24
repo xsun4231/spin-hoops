@@ -23,6 +23,7 @@ export function createSpinHoops(o) {
   };
   const localStorage = o.storage, navigator = {}, performance = { now: () => Date.now() };
   const Image = function () { return o.createImage(); };
+  const blit = (g, c, x, y, w, h) => (c.replay ? c.replay(g, x, y, w, h) : g.drawImage(c, x, y, w, h));
   let paused = false, dead = false, pending = null, cancelFrame = null;
   const schedule = () => {
     if (paused || dead || !pending || cancelFrame) return;
@@ -30,7 +31,14 @@ export function createSpinHoops(o) {
       cancelFrame = null;
       const cb = pending;
       pending = null;
-      if (cb && !dead) cb(Date.now());
+      if (!cb || dead) return;
+      try {
+        cb(Date.now());
+      } catch (error) {
+        console.error('[spin-hoops] frame failed', String(error), error && error.stack);
+        if (!pending) pending = cb;
+        schedule();
+      }
     });
   };
   const requestAnimationFrame = (cb) => { pending = cb; schedule(); };
@@ -244,8 +252,8 @@ function sprite(w,h,ax,ay,draw){
 }
 function put(sp,x,y,sc,rot,sy){
   sc=sc||1;sy=sy||sc;
-  if(rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.drawImage(sp.c,-sp.ax*sc,-sp.ay*sy,sp.w*sc,sp.h*sy);ctx.restore()}
-  else ctx.drawImage(sp.c,x-sp.ax*sc,y-sp.ay*sy,sp.w*sc,sp.h*sy);
+  if(rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);blit(ctx,sp.c,-sp.ax*sc,-sp.ay*sy,sp.w*sc,sp.h*sy);ctx.restore()}
+  else blit(ctx,sp.c,x-sp.ax*sc,y-sp.ay*sy,sp.w*sc,sp.h*sy);
 }
 
 function bakeStatic(){

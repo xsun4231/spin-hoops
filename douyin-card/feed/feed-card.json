@@ -1,0 +1,25 @@
+{
+  "AppID": "tt9ad2ec6f04a7fdc301",
+  "CardAppID": "ttdac6ac7b44b3bddb22",
+  "PlanName": "信息流推荐 - 转转投篮",
+  "TemplateType": 5,
+  "TemplateStyleType": 6,
+  "DataFetchMode": "dynamic",
+  "CardBackgroundUrl": "https://lf-aihub.douyinpic.com/obj/developer/card_7722674429251472163_ext/imagex-q75/2088e2cc14fd.png",
+  "BgMusicUrl": "https://lf-aihub.douyinvod.com/obj/developer/card_7722674429251472163_ext/57ece620a354.mp3",
+  "Button": "闯32关",
+  "RecommendReasonPrefix": "转转",
+  "RecommendReasonSuffix": "投篮",
+  "PrimaryColor": "#195a7e",
+  "ContentInfoList": [
+    {
+      "PageIndex": "pages/index/index",
+      "PageURL": "https://www.iesdouyin.com/share/microapp/?token=OTg4NkI0QkM1QTZGNzZqdmxwMW9t&share_channel=copy"
+    }
+  ],
+  "BgmConfig": {
+    "auto_play": true,
+    "landing_behavior": "pause",
+    "bgm_ducking_volume": 0.2
+  }
+}

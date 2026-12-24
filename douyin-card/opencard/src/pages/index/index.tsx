@@ -18,12 +18,14 @@ export default function IndexPage() {
   const preloadedRef = useRef(false)
   const picsRef = useRef<Record<string, Pic | undefined>>({})
   const gameRef = useRef<CardGame>()
-  const [state, setState] = useState<CardState>({ phase: 'aim', round: 0, shots: [], tip: '', cheer: '' })
+  const notifyRef = useRef<(next: CardState) => void>(() => undefined)
 
   if (!gameRef.current) {
-    gameRef.current = createCardGame((name) => picsRef.current[name] ?? null, setState)
+    gameRef.current = createCardGame((name) => picsRef.current[name] ?? null, (next) => notifyRef.current(next))
   }
   const game = gameRef.current
+  const [state, setState] = useState<CardState>(game.state)
+  notifyRef.current = setState
 
   const preload = useCallback(() => {
     if (preloadedRef.current || !readyRef.current || !shownRef.current) return
@@ -55,7 +57,7 @@ export default function IndexPage() {
     if (!ctx) throw new Error('Canvas 2D context unavailable')
     let dpr = 2
     try {
-      dpr = Math.min(3, Math.max(1, taro.getSystemInfoSync().pixelRatio || 2))
+      dpr = Math.min(3, Math.max(1, Number(taro.getSystemInfoSync().pixelRatio) || 2))
     } catch {
       dpr = 2
     }
@@ -95,28 +97,28 @@ export default function IndexPage() {
   const openFull = () => {
     const taro = taroRef.current
     if (!taro) return
-    navigateToMiniProgram(taro, { path: 'pages/index/index' }).catch((error: unknown) =>
-      console.error('[spin-hoops] open landing failed', error),
-    )
+    navigateToMiniProgram(taro, { path: 'pages/index/index' })
+      .then((res: unknown) => console.info('[spin-hoops] open landing', res))
+      .catch((error: unknown) => console.error('[spin-hoops] open landing failed', error))
   }
 
   const made = state.shots.filter((s) => s === 'hit').length
   const over = state.phase === 'over'
 
   return (
-    <View className="sh-root">
-      <View className="sh-stage" onClick={() => game.tap()} __lynx_timing_flag="__lynx_timing_actual_fmp">
+    <View className="widget-root sh-root">
+      <View className="widget-body sh-stage" onClick={() => game.tap()} __lynx_timing_flag="__lynx_timing_actual_fmp">
         <Canvas id="hoop-canvas" type="2d" className="sh-canvas" />
       </View>
 
-      <View className="sh-dots">
+      <View className="sh-dots" onClick={() => game.tap()}>
         {Array.from({ length: TOTAL }, (_, i) => (
           <View key={i} className={`sh-dot ${state.shots[i] ? `is-${state.shots[i]}` : i === state.round && !over ? 'is-now' : ''}`} />
         ))}
       </View>
 
       {state.tip && !failed ? (
-        <View className="sh-tip">
+        <View className="sh-tip" onClick={() => game.tap()}>
           <Text className="sh-tip-text">{state.tip}</Text>
         </View>
       ) : null}

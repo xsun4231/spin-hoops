@@ -357,9 +357,20 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
     ctx.strokeStyle = front ? '#FF5A6E' : '#E84A5F'
     ctx.stroke()
   }
+  function disc(x: number, y: number, r: number, fill: string) {
+    if (!ctx) return
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, TAU)
+    ctx.fillStyle = fill
+    ctx.fill()
+    ctx.lineWidth = 2.4
+    ctx.strokeStyle = INK
+    ctx.stroke()
+  }
   function drawBlock() {
     const q = P(blockX(), BLOCK_Y + Math.sin(T * 2.4) * 0.02, BLOCK_Z)
-    put('obs0', q.x, q.y, BLOCK_R * 2.05 * q.k, Math.sin(T * 1.6) * 0.07)
+    const drawn = put('obs0', q.x, q.y, BLOCK_R * 2.05 * q.k, Math.sin(T * 1.6) * 0.07)
+    if (!drawn) disc(q.x, q.y, BLOCK_R * q.k, '#B79AE8')
   }
   function drawAim() {
     if (!ctx) return
@@ -398,7 +409,9 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
     oval(q.x, q.y + r + 3, r * 0.8, r * 0.2)
     ctx.fill()
     const spin = cur().spin
-    put(spin ? 'ball_dizzy' : 'ball', q.x, q.y + Math.sin(T * 3) * 1.5, r * 2.04, spin ? T * 9 * spin : Math.sin(T * 1.4) * 0.15)
+    const y = q.y + Math.sin(T * 3) * 1.5
+    const drawn = put(spin ? 'ball_dizzy' : 'ball', q.x, y, r * 2.04, spin ? T * 9 * spin : Math.sin(T * 1.4) * 0.15)
+    if (!drawn) disc(q.x, y, r, '#FF9838')
   }
   function drawBall() {
     const b = ball
@@ -413,7 +426,8 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
     })
     ctx.globalAlpha = 1
     const q = P(b.p[0], b.p[1], b.p[2])
-    put(b.scored ? 'ball_happy' : b.done ? 'ball_sad' : 'ball', q.x, q.y, BR * 2.04 * q.k, b.rot)
+    const drawn = put(b.scored ? 'ball_happy' : b.done ? 'ball_sad' : 'ball', q.x, q.y, BR * 2.04 * q.k, b.rot)
+    if (!drawn) disc(q.x, q.y, BR * q.k, '#FF9838')
   }
   function draw() {
     const c = ctx

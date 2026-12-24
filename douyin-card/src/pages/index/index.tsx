@@ -2,9 +2,10 @@ import { Canvas, Text, View } from '@tarojs/components'
 import Taro, { useDidHide, useDidShow, useReady, useUnload } from '@tarojs/taro'
 import { useRef, useState } from 'react'
 import { ART } from '@/data/assets'
+import { CustomNavSpace } from '@/components/custom-nav-space'
 import { measureCustomNavLayout } from '@/lib/custom-nav-layout'
+import { createReplayCanvas } from '@/lib/replay-canvas'
 import { createSpinHoops, type SpinHoops } from '@/lib/spin-hoops'
-import './index.css'
 
 // 落地页：完整的 32 关。游戏本体是 lib/spin-hoops.js（由仓库里的 game/game.js 生成），这里只接画布、触摸、图片和存档。
 const CANVAS_ID = 'spin-hoops'
@@ -55,8 +56,12 @@ export default function Index() {
   const boot = (canvas: any, width: number, height: number) => {
     gameRef.current?.destroy()
     let dpr = 2
+    let onPhone = false
     try {
-      dpr = Taro.getSystemInfoSync().pixelRatio || 2
+      const info = Taro.getSystemInfoSync()
+      dpr = info.pixelRatio || 2
+      onPhone = /^(ios|android|harmony|ohos)/i.test(String(info.platform))
+      console.info('[spin-hoops] platform', info.platform, dpr)
     } catch {
       dpr = 2
     }
@@ -68,8 +73,13 @@ export default function Index() {
       height,
       dpr,
       top: measureCustomNavLayout().paddingTop,
-      createCanvas: () => (Taro as any).createOffscreenCanvas({ type: '2d', width: 2, height: 2 }),
-      createImage: () => canvas.createImage(),
+      createCanvas: () =>
+        onPhone ? (Taro as any).createOffscreenCanvas({ type: '2d', width: 2, height: 2 }) : createReplayCanvas(),
+      createImage: () => {
+        const image = canvas.createImage()
+        image.crossOrigin = 'anonymous'
+        return image
+      },
       art: (file) => ART[file.replace(/\.\w+$/, '')] ?? '',
       raf: (cb) => {
         if (native) {
@@ -147,11 +157,12 @@ export default function Index() {
   }
 
   return (
-    <View className="shl-root">
+    <View className="relative flex h-screen w-full flex-col overflow-hidden bg-[#93d8ff]">
+      <CustomNavSpace />
       <Canvas
         id={CANVAS_ID}
         type="2d"
-        className="shl-canvas"
+        className="absolute left-0 top-0 h-full w-full"
         disableScroll
         onTouchStart={touch('down')}
         onTouchMove={touch('move')}
@@ -159,17 +170,17 @@ export default function Index() {
         onTouchCancel={() => gameRef.current?.cancel()}
       />
       {status === 'ok' ? null : (
-        <View className="shl-mask">
-          <Text className="shl-text">{status === 'loading' ? '球场准备中' : '画面没加载出来'}</Text>
+        <View className="absolute left-0 top-0 flex h-full w-full flex-col items-center justify-center bg-[#93d8ff]">
+          <Text className="text-lg font-bold text-[#4a3470]">{status === 'loading' ? '球场准备中' : '画面没加载出来'}</Text>
           {status === 'failed' ? (
             <View
-              className="shl-btn"
+              className="mt-4 rounded-full border-2 border-solid border-[#4a3470] bg-[#ff6b81] px-7 py-2"
               onClick={() => {
                 setStatus('loading')
                 init()
               }}
             >
-              <Text className="shl-btn-text">点击重试</Text>
+              <Text className="text-base font-bold text-white">点击重试</Text>
             </View>
           ) : null}
         </View>

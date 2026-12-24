@@ -3,7 +3,8 @@
 // 用法：node tools/build-douyin.js（改过 game/game.js 之后要重跑）
 const fs=require('fs'),path=require('path');
 const ROOT=path.join(__dirname,'..');
-const src=fs.readFileSync(path.join(ROOT,'game','game.js'),'utf8').trim().replace(/^\(\(\)=>\{\s*'use strict';/,'').replace(/\}\)\(\);$/,'');
+const src=fs.readFileSync(path.join(ROOT,'game','game.js'),'utf8').trim().replace(/^\(\(\)=>\{\s*'use strict';/,'').replace(/\}\)\(\);$/,'').replace(/ctx\.drawImage\(sp\.c,/g,'blit(ctx,sp.c,');
+if(src.split('blit(ctx,sp.c,').length!==3)throw new Error('game.js 里贴图的写法变了，检查 put()');
 const out=`/* eslint-disable */
 // @ts-nocheck
 // 由 tools/build-douyin.js 从 game/game.js 生成，不要手改。
@@ -29,6 +30,7 @@ export function createSpinHoops(o) {
   };
   const localStorage = o.storage, navigator = {}, performance = { now: () => Date.now() };
   const Image = function () { return o.createImage(); };
+  const blit = (g, c, x, y, w, h) => (c.replay ? c.replay(g, x, y, w, h) : g.drawImage(c, x, y, w, h));
   let paused = false, dead = false, pending = null, cancelFrame = null;
   const schedule = () => {
     if (paused || dead || !pending || cancelFrame) return;
@@ -36,7 +38,14 @@ export function createSpinHoops(o) {
       cancelFrame = null;
       const cb = pending;
       pending = null;
-      if (cb && !dead) cb(Date.now());
+      if (!cb || dead) return;
+      try {
+        cb(Date.now());
+      } catch (error) {
+        console.error('[spin-hoops] frame failed', String(error), error && error.stack);
+        if (!pending) pending = cb;
+        schedule();
+      }
     });
   };
   const requestAnimationFrame = (cb) => { pending = cb; schedule(); };
