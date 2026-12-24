@@ -14,7 +14,6 @@ KEYED = {
     'board': ('3411b90d279df3b1', 360, 0),
     'obs0': ('ef277e2a744b761e', 220, 0), 'obs1': ('b7ffafe9bfe2efb5', 220, 0), 'obs2': ('4817942ac1aefbca', 220, 0), 'obs3': ('671876069227ad1d', 220, 0), 'obs_mill': ('2eb84bd1a665727f', 220, 0),
     'hub': ('160e7b410d5ff74b', 128, 0),
-    'band0': ('1091addd0ad1e3b7', 1100, 0), 'band1': ('1907a8aed3311cf9', 1100, 0), 'band2': ('cb71fb483b7cd965', 1100, 0), 'band3': ('e6c6d12dfd18256a', 1100, 0),
     'pal0': ('6e21a000290ac989', 150, 0), 'pal0_cheer': ('762bdffb9338848b', 150, 0),
     'pal1': ('9b27986ece02e003', 150, 0), 'pal1_cheer': ('f307b1342bcf172b', 150, 0),
     'pal2': ('297cc44a6a09b46c', 150, 0), 'pal2_cheer': (None, 150, 0),

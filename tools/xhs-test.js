@@ -31,8 +31,8 @@ const check=(ok,msg)=>{console.log((ok?'通过':'失败')+'：'+msg);if(!ok)fail
   { // 9.47：用 xhs 存储，读到旧进度，进球后写回 xhs，不碰 localStorage
     const m=mockXhs({bv:9470001,kv:{'spinhoops.v2':JSON.stringify({lv:5,stars:[3,3,2]})}});
     const g=boot(GAME,{nullDraw:true,xhs:m.x});await settle(g);
-    check(g.sh.state.saveMode==='xhs'&&g.sh.state.L===5,'9.47：从 xhs 存储读出进度，停在第 6 关');
-    check(scoreOnce(g),'9.47：第 6 关能投进');await settle(g);
+    check(g.sh.state.saveMode==='xhs'&&g.sh.state.L===g.sh.oldMap[5],'9.47：从 xhs 存储读出旧进度，换算到新关卡号');
+    check(scoreOnce(g),'9.47：这一关能投进');await settle(g);
     const w=m.calls.filter(c=>c[0]==='set');
     check(w.length>0&&JSON.parse(w[w.length-1][2]).stars[0]===3,'9.47：进球后写回 xhs 存储，旧星级保留');
     check(Object.keys(g.store).length===0,'9.47：没有写 localStorage');
@@ -49,7 +49,7 @@ const check=(ok,msg)=>{console.log((ok?'通过':'失败')+'：'+msg);if(!ok)fail
   { // 明确低于 9.46：用 localStorage
     const m=mockXhs({bv:9450123});
     const g=boot(GAME,{nullDraw:true,xhs:m.x,store:{'spinhoops.v2':JSON.stringify({lv:3})}});await settle(g);
-    check(g.sh.state.saveMode==='local'&&g.sh.state.L===3,'9.45：退回 localStorage 并读到进度');
+    check(g.sh.state.saveMode==='local'&&g.sh.state.L===g.sh.oldMap[3],'9.45：退回 localStorage 并读到进度');
   }
   { // 读失败：不拿默认值覆盖
     const m=mockXhs({bv:9480000,getFails:true,kv:{'spinhoops.v2':JSON.stringify({lv:7})}});

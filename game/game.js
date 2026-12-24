@@ -2,43 +2,66 @@
 'use strict';
 const DW=360,CAMY=1.6,CAMZ=-3.2,G=14,BR=0.25,RT=0.06,RR=0.55,ELEV=62*Math.PI/180,TAU=Math.PI*2;
 const START=[0,0.35,0],CURVE=4,AIM=8,SPINMAX=18.85,INK='#4A3470';
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 function clampStar(v){v=v|0;return v<0?0:v>3?3:v}
 const FONT='"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC",sans-serif';
 const TH=[
-  {name:'青草球场',sky:['#93D8FF','#FFF4D6'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#C6ECB4',hillB:'#A2E4C4',ground:'#9FE5A2',court:'#FFDB8A',band:'#FF97BE',obs:'#B79CFF'},
-  {name:'夏日海滩',sky:['#6FD0F5','#D9F6F2'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#7FDDE6',hillB:'#56CBD9',ground:'#FFE6AE',court:'#FFF3D2',band:'#FFC24D',obs:'#FF8A8A'},
-  {name:'夕阳天台',sky:['#FF9E9E','#FFE9B0'],sun:'#FFF0A8',cloud:'#FFE3D0',hillA:'#FFA9A0',hillB:'#C674A2',ground:'#62C8C4',court:'#93DFD8',band:'#41BDB3',obs:'#FFD45C'},
-  {name:'星夜祭典',sky:['#27246B','#C56BB7'],sun:'#FFF3B0',cloud:'#8F7DDB',hillA:'#4D3D9C',hillB:'#3F3189',ground:'#5D48B4',court:'#7863D2',band:'#7C5CE0',obs:'#FFE98A',stars:true}
+  {name:'青草球场',sky:['#93D8FF','#FFF4D6'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#C6ECB4',hillB:'#A2E4C4',ground:'#9FE5A2',court:'#FFDB8A',obs:'#B79CFF'},
+  {name:'夏日海滩',sky:['#6FD0F5','#D9F6F2'],sun:'#FFE066',cloud:'#FFFFFF',hillA:'#7FDDE6',hillB:'#56CBD9',ground:'#FFE6AE',court:'#FFF3D2',obs:'#FF8A8A'},
+  {name:'夕阳天台',sky:['#FF9E9E','#FFE9B0'],sun:'#FFF0A8',cloud:'#FFE3D0',hillA:'#FFA9A0',hillB:'#C674A2',ground:'#62C8C4',court:'#93DFD8',obs:'#FFD45C'},
+  {name:'星夜祭典',sky:['#27246B','#C56BB7'],sun:'#FFF3B0',cloud:'#8F7DDB',hillA:'#4D3D9C',hillB:'#3F3189',ground:'#5D48B4',court:'#7863D2',obs:'#FFE98A',stars:true}
 ];
+// 关卡。h 篮筐，as 辅助力度，obs 障碍球（mill 是风车）。另外的机关：
+// pops 气球（碰一下就破，本关内不再出现）；rings 光圈（同一球先全部穿过，进筐才算）；wind 横风；
+// pad 蹦床（球落上去会弹向篮筐）；gate 会开合的滑门；port 传送门（穿进去从篮筐上方掉下来）；
+// g 重力倍数；need 要进几球（h.pos 是每进一球后篮筐挪去的位置）；par 三星允许用几球，默认等于 need。
 const LV=[
   {t:0,h:{x:0,y:2.9,z:6.5},as:1,tip:'按住篮球，向上一甩',hint:'flick'},
   {t:0,h:{x:1.1,y:3,z:7},as:1,tip:'往哪边甩，球就往哪边飞',hint:'flick'},
   {t:0,h:{x:0,y:3,z:7},as:1,obs:[{f:.5,r:.34}],tip:'画圈让球转起来，往篮筐左边甩，球会往右拐回来',hint:'spin'},
   {t:0,h:{x:-1,y:3.2,z:8},as:1,obs:[{f:.5,r:.36}],tip:'顺时针转球往右拐，逆时针转球往左拐',hint:'spin'},
-  {t:1,h:{x:0,y:3,z:7,mx:.8,sp:.6},as:1,tip:'篮筐会动，看准再甩'},
-  {t:1,h:{x:0,y:3,z:7.5},as:.5,obs:[{f:.5,r:.5,mx:1.2,sp:1.6}]},
+  {t:0,h:{x:0,y:3,z:7},as:1,rings:[{f:.55,r:.62}],tip:'先穿过光圈，再进筐才算'},
+  {t:0,h:{x:0,y:3,z:7,mx:.8,sp:.6},as:1,tip:'篮筐会动，看准再甩'},
+  {t:0,h:{x:0,y:3,z:7},as:1,par:2,pops:[{f:.5,dx:-.95,r:.44},{f:.5,r:.44},{f:.5,dx:.95,r:.44}],tip:'气球一碰就破，先砸开再投'},
+  {t:0,h:{x:0,y:3,z:7.5},as:.5,obs:[{f:.5,r:.5,mx:1.2,sp:1.6}]},
+  {t:1,h:{x:0,y:3,z:7},as:1,wind:1.5,tip:'有风！往风吹来的那边甩'},
   {t:1,h:{x:.8,y:3.1,z:7,tilt:18},tip:'篮筐歪了，照样能进'},
+  {t:1,h:{x:0,y:3,z:8.6},as:1,pad:{z:4.4,r:.8},tip:'篮筐太远，把球甩到蹦床上弹过去'},
   {t:1,h:{x:0,y:3,z:8,mx:.8,sp:.7},as:.5,obs:[{f:.5,r:.5}]},
-  {t:2,h:{x:0,y:3.2,z:7,my:.6,sp:1}},
-  {t:2,h:{x:0,y:3,z:7.5},obs:[{f:.52,mill:2,R:.95,r:.38,sp:1.6}],tip:'风车在转，找空档'},
+  {t:1,h:{x:-.9,y:3,z:7,pos:[[.9,3.3]]},as:1,need:2,tip:'要进两球，进一球篮筐就挪地方'},
+  {t:1,h:{x:0,y:3.2,z:7,my:.6,sp:1}},
+  {t:1,h:{x:0,y:3,z:7.5},as:.5,wind:-1.6,obs:[{f:.5,r:.42}],tip:'顺着风拐，绕过去'},
+  {t:1,h:{x:0,y:3,z:7.5},obs:[{f:.52,mill:2,R:.95,r:.38,sp:1.6}],tip:'风车在转，找空档'},
+  {t:2,h:{x:0,y:3,z:7.5},as:.8,gate:{f:.5,w:1.1,open:1.7,sp:1.5},tip:'门会开会关，趁门开着甩'},
   {t:2,h:{x:-1.2,y:3.1,z:7.5,tilt:-20},obs:[{f:.5,r:.5}]},
+  {t:2,h:{x:1,y:4,z:8.5},as:.6,port:{x:-.7,y:2.6,z:4.6,r:.62},tip:'篮筐够不着，把球甩进传送门'},
   {t:2,h:{x:0,y:3,z:8.5,mx:.9,sp:.8},as:.5,obs:[{f:.5,dx:-1.1,r:.42},{f:.5,dx:1.1,r:.42}]},
-  {t:3,h:{x:0,y:3.1,z:7.5,mx:1.1,my:.4,sp:.9},as:.4},
-  {t:3,h:{x:1,y:3,z:8,tilt:20},obs:[{f:.52,mill:3,R:1,r:.34,sp:1.3}]},
+  {t:2,h:{x:0,y:3,z:7.5},as:.8,obs:[{f:.5,r:.36}],rings:[{f:.34,dx:-.72,r:.6},{f:.66,dx:-.72,r:.6}],tip:'转起来，一条弧线穿过两个光圈'},
+  {t:2,h:{x:0,y:3.1,z:7.5,mx:1.1,my:.4,sp:.9},as:.4},
+  {t:2,h:{x:0,y:3,z:8.8},as:.8,pad:{z:4.4,r:.75,mx:.9,sp:.9},tip:'蹦床会跑，等它到中间'},
+  {t:2,h:{x:1,y:3,z:8,tilt:20},obs:[{f:.52,mill:3,R:1,r:.34,sp:1.3}]},
+  {t:3,h:{x:0,y:3.2,z:8},as:.8,g:.45,obs:[{f:.5,r:.55}],tip:'这里重力小，球飞得慢，拐得更弯'},
   {t:3,h:{x:0,y:3.2,z:8.5,mx:1.2,sp:1.1},as:.5,obs:[{f:.48,r:.5,my:.5,sp:2}]},
-  {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},as:.5,obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]}
+  {t:3,h:{x:.5,y:4,z:8.5,mx:.9,sp:1.1},as:.6,port:{x:-1.35,y:2.6,z:4.6,r:.6},tip:'出口不动，篮筐会动，算好时间'},
+  {t:3,h:{x:-1,y:3,z:7.5,pos:[[1,3.4],[0,3]]},as:.6,need:3,par:4,pops:[{f:.5,dx:-.5,r:.42},{f:.5,dx:.5,r:.42}],tip:'要进三球，气球碍事就砸破它'},
+  {t:3,h:{x:0,y:3.3,z:9,mx:1.2,my:.4,sp:1.1,tilt:12},as:.5,obs:[{f:.5,mill:3,R:1.1,r:.34,sp:1.8},{f:.5,r:.28}]},
+  {t:3,h:{x:0,y:3,z:8},as:.6,wind:1.6,gate:{f:.5,w:1.05,open:1.8,sp:1.7},tip:'又有风又有门，稳住'},
+  {t:3,h:{x:0,y:3.2,z:8},as:.6,g:.45,rings:[{f:.5,r:.6,mx:.9,sp:1.1}],tip:'光圈会飘，球飞得慢，要提前甩'},
+  {t:3,h:{x:-.9,y:3,z:8,pos:[[.9,3.3],[0,3.1]]},as:.6,need:3,par:4,obs:[{f:.5,mill:2,R:1,r:.34,sp:1.5}],tip:'最后一关：绕开风车，连进三球'}
 ];
+// 旧版只有 16 关：旧关卡号 → 现在的位置，用来换算旧存档。
+const OLD=[0,1,2,3,5,7,9,11,13,15,17,19,21,23,25,28],SAVE_N=2;
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W=0,H=0,S=1,SC=1,DH=640,OX=0,HZ=330,BY=549,F=560,HR=44,TOP=0,TOPPX=0,CAPPX=0;
 let scr='play',L=0,lv=LV[0],th=TH[0],T=0,goals=0,left=0,thrown=0,done=null,doneT=0,shot=null,nextT=0;
 let cheerT=0,cheerMsg='',shake=0,netS=0,rimS=0,menuT=0,resT=0,lastStars=0,starShown=0,cover=false;
 let say='',sayT=0;
-let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],parts=[],hits=[],pressed=null,ac=null;
+let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],RG=[],GT=null,PD=null,PT=null,GV=G,WIND=0,noNet=false,menuPage=0,parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const ART={};let artDirty=false;
 function img(n){let a=ART[n];if(!a){a=ART[n]={im:new Image(),ok:false};a.im.onload=()=>{a.ok=true;artDirty=true};a.im.onerror=()=>{a.bad=true};a.im.src='art/'+n}return a.ok?a.im:null}
 ['ball','ball_dizzy','ball_happy','ball_sad','board','hub','obs0','obs1','obs2','obs3','obs_mill','ui_pill','ui_bubble','cheer0','cheer1','cheer2',
- 'band0','band1','band2','band3','cloud0','cloud1','cloud2','cloud3','pal0','pal1','pal2','pal3','pal0_cheer','pal1_cheer','pal2_cheer','pal3_cheer',
+ 'cloud0','cloud1','cloud2','cloud3','pal0','pal1','pal2','pal3','pal0_cheer','pal1_cheer','pal2_cheer','pal3_cheer',
  'fx_conf0','fx_conf1','fx_conf2','fx_conf3','fx_conf4','fx_dot0','fx_dot1','fx_dot2','fx_dot3','fx_dot4','fx_star0','fx_star1','fx_heart0','fx_heart1','fx_spark0','fx_spark1'].forEach(n=>img(n+'.png'));
 ['bg0','bg1','bg2','bg3'].forEach(n=>img(n+'.jpg'));
 const BG_GF=[.66,.71,.7,.665],OBS_META={obs0:[1,.56],obs1:[.78,.52],obs2:[.88,.56],obs3:[.86,.6],obs_mill:[.95,.52]};
@@ -48,7 +71,7 @@ const hand={pid:-1,grab:false,x:0,y:0,sx:0,sy:0,spin:0,rot:0,samples:[],lv:null,
 // 小红书小工具按官方文档（§3.6/§3.7）：客户端 9.46+ 用 xhs.miniTool 的 getStorage/setStorage；
 // 明确低于 9.46 才用 localStorage；版本未知、方法缺失或读取失败时只留在内存里，不回退、也不拿默认值覆盖。
 const KEY='spinhoops.v2';
-let save={lv:0,top:0,stars:[],mute:false},saveMode='local',saveDirty=false,saveTouched=false;
+let save={n:SAVE_N,lv:0,top:0,stars:[],mute:false},saveMode='local',saveDirty=false,saveTouched=false;
 const xhsTool=()=>{try{const x=window.xhs;return(x&&x.miniTool)||null}catch(e){return null}};
 const xhsHas=n=>{const m=xhsTool();return!!m&&typeof m[n]==='function'};
 const readBV=o=>{const v=o&&o.miniToolEnv&&o.miniToolEnv.buildVersion;if(typeof v!=='number'&&typeof v!=='string')return null;if(!/^[1-9]\d{6,}$/.test(String(v)))return null;const n=Number(v);return Number.isSafeInteger(n)?n:null};
@@ -65,6 +88,11 @@ function xhsVersion(){
 }
 function absorb(r,merge){
   if(!r||typeof r!=='object')return;
+  if(r.n!==SAVE_N){
+    const o=r,at=i=>OLD[clamp(i|0,0,OLD.length-1)];r=Object.assign({},o,{lv:at(o.lv),stars:[]});
+    if(Array.isArray(o.stars))OLD.forEach((n,i)=>{r.stars[n]=o.stars[i]});
+    if(o.top!=null)r.top=at(o.top);
+  }
   const st=Array.isArray(r.stars)?LV.map((_,i)=>clampStar(r.stars[i])):[];
   // top：打到过的最远一关，决定选关里哪些能点。旧存档没有这一项，用关卡号和星级推出来。
   const top=Math.max(r.lv|0,r.top|0,st.reduce((m,v,i)=>v?i+1:m,0));
@@ -98,13 +126,12 @@ if(!xhsTool()){
   },()=>{saveMode='none'});
 }
 const starTotal=()=>save.stars.reduce((a,b)=>a+(b|0),0);
-const starsFor=n=>n<=1?3:n===2?2:1;
-const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const needOf=()=>lv.need||1,starsFor=n=>{const p=lv.par||needOf();return n<=p?3:n===p+1?2:1};
 
 
 function P(x,y,z){const d=z-CAMZ,k=F/d;return{x:180+x*k,y:HZ-(y-CAMY)*k,k}}
-function vIdeal(h){const D=h.z,c=Math.cos(ELEV);return Math.sqrt(G*D*D/(2*c*c*(D*Math.tan(ELEV)-(h.y-START[1]))))}
-function yAt(z,v){const c=Math.cos(ELEV);return START[1]+Math.tan(ELEV)*z-G*z*z/(2*v*v*c*c)}
+function vIdeal(h){const D=h.z,c=Math.cos(ELEV);return Math.sqrt(GV*D*D/(2*c*c*(D*Math.tan(ELEV)-(h.y-START[1]))))}
+function yAt(z,v){const c=Math.cos(ELEV);return START[1]+Math.tan(ELEV)*z-GV*z*z/(2*v*v*c*c)}
 
 function tone(f,d,type,vol,slide){
   if(!ac||save.mute)return;
@@ -139,6 +166,11 @@ const sfx={
   bounce:()=>tone(150,.12,'sine',.2,.6),
   rim:()=>tone(620,.12,'square',.07,.8),
   boing:()=>tone(240,.2,'triangle',.14,1.8),
+  pop:()=>{noise(.09,.3);tone(520,.08,'square',.08,.4)},
+  ring:()=>[880,1175].forEach((f,i)=>setTimeout(()=>tone(f,.16,'triangle',.13),i*60)),
+  spring:()=>tone(180,.3,'triangle',.18,3),
+  warp:()=>tone(900,.3,'sine',.13,.3),
+  nope:()=>tone(260,.2,'triangle',.12,.7),
   goal:()=>{noise(.25,.22);[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,'triangle',.14),i*80))},
   win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.14),i*110)),
   fail:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.12),i*140)),
@@ -222,22 +254,15 @@ function obsSprite(r,col,name){
     c.beginPath();c.ellipse(-r*.56,r*.2,r*.14,r*.09,0,0,TAU);c.fill();c.beginPath();c.ellipse(r*.56,r*.2,r*.14,r*.09,0,0,TAU);c.fill();
   });
 }
-// 横幅按竖屏宽度定高度。窗口更宽时不再整体放大（会把篮筐盖住），而是用图片两侧的条纹左右镜像接出去。
-const BAND_W=440,BAND_SIDE=264;
-function bakeBand(){
-  SP.bandImg=null;SP.bandK=1;
-  const bi=img('band'+lv.t+'.png');if(!bi)return;
-  const w=DW+OX*2+60,k=Math.min(w,BAND_W)/bi.width;SP.bandImg=bi;SP.bandK=k;
-  if(w<=BAND_W)return;
-  const c=document.createElement('canvas');c.width=Math.ceil(w/k);c.height=bi.height;
-  const x=c.getContext('2d'),m=(c.width-bi.width)/2,sw=BAND_SIDE;
-  x.drawImage(bi,m,0);
-  for(let i=0;i*sw<m;i++)for(const right of[false,true]){
-    const sx=right?bi.width-sw:0,dx=right?m+bi.width+i*sw:m-(i+1)*sw;
-    x.save();x.translate(dx,0);if(i%2===0){x.translate(sw,0);x.scale(-1,1)}
-    x.drawImage(bi,sx,0,sw,bi.height,0,0,sw+.5,bi.height);x.restore();
-  }
-  SP.bandImg=c;
+// 气球：圆身子加一截绳子
+function popSprite(r,i){
+  const col=['#FF8FA3','#FFD45C','#8FD0FF','#B79CFF'][i%4],m=r*1.35+6;
+  return sprite(m*2,m*2+r*1.3,m,m,c=>{
+    c.strokeStyle=INK;c.lineWidth=Math.max(1.6,r*.07);c.lineCap='round';c.beginPath();c.moveTo(0,r*1.1);c.quadraticCurveTo(r*.4,r*1.6,0,r*2.1);c.stroke();
+    puff(c,k=>{k.moveTo(-r*.2,r*1.26);k.lineTo(0,r*.96);k.lineTo(r*.2,r*1.26);k.closePath()},col,{lw:Math.max(1.8,r*.09),blur:r*.1,d:[1,2],drop:false});
+    puff(c,ellT(0,0,r*.94,r*1.06),col,{lw:Math.max(2.2,r*.11),blur:r*.2,d:[r*.13,r*.2]});
+    c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.ellipse(-r*.38,-r*.45,r*.13,r*.24,.6,0,TAU);c.fill();
+  });
 }
 function bakeLevel(){
   const x0=-OX-40,x1=DW+OX+40,hz=lv.h.z;
@@ -261,8 +286,6 @@ function bakeLevel(){
     const ring=(z,r)=>{c.beginPath();for(let i=0;i<=40;i++){const an=i/40*TAU,q=P(Math.cos(an)*r,0,z+Math.sin(an)*r);c[i?'lineTo':'moveTo'](q.x,q.y)}c.closePath();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=5;c.lineJoin='round';c.stroke()};
     ring(hz-1.6,1.25);ring(0,.62);
   });
-  SP.band=sprite(DW+OX*2+80,170+TOP,OX+40,24+TOP,c=>puff(c,k=>{k.moveTo(x0,-20-TOP);k.lineTo(x1,-20-TOP);k.lineTo(x1,98);k.quadraticCurveTo(180,126,x0,98);k.closePath()},th.band,{lw:3.5,blur:8,d:[0,7]}));
-  bakeBand();
   const hk=F/(hz-CAMZ);
   SP.board=sprite(1.9*hk+20,1.4*hk+24,.95*hk+10,1.25*hk+8,c=>{
     const bi=img('board.png');
@@ -270,7 +293,7 @@ function bakeLevel(){
     puff(c,rrT(-.735*hk,-1.1*hk,1.47*hk,1*hk,.24*hk),'#FFFFFF',{lw:Math.max(2.4,hk*.06),blur:hk*.1,d:[hk*.06,hk*.09]});
     c.strokeStyle='#FF8FA3';c.lineWidth=hk*.066;c.lineJoin='round';c.beginPath();rrT(-.28*hk,-.68*hk,.56*hk,.45*hk,.12*hk)(c);c.stroke();
   });
-  SP.obs=OB.map(o=>obsSprite(o.r*F/(o.z0-CAMZ),o.mill?'#FF8FA3':th.obs,o.mill?'obs_mill':'obs'+lv.t));
+  SP.obs=OB.map((o,i)=>o.pop?popSprite(o.r*F/(o.z0-CAMZ),i):obsSprite(o.r*F/(o.z0-CAMZ),o.mill?'#FF8FA3':th.obs,o.mill?'obs_mill':'obs'+lv.t));
   document.body.style.background=th.sky[0];
 }
 // 顶部避让：刘海安全区，以及小红书胶囊按钮（9.55+ 的 getWindowInfo 给出 menuButtons.capsule）。
@@ -296,31 +319,49 @@ function resize(){
   bakeStatic();bakeLevel();
 }
 
+// 这一关出手要瞄准的点：有传送门瞄传送门，有蹦床瞄蹦床，否则瞄篮筐。
+const aimAt=()=>PT||PD||lv.h;
 function viewTop(){
-  const r=(y,z)=>(y-CAMY)/(z-CAMZ),h=lv.h,v=vIdeal(h)*1.06,vy=v*Math.sin(ELEV),vh=v*Math.cos(ELEV);
-  let t=Math.max(r(START[1]+vy*vy/(2*G)+BR,vh*vy/G),r(h.y+1.25+(h.my||0),h.z));
+  const r=(y,z)=>(y-CAMY)/(z-CAMZ),h=lv.h,v=vIdeal(aimAt())*1.06,vy=v*Math.sin(ELEV),vh=v*Math.cos(ELEV);
+  let t=Math.max(r(START[1]+vy*vy/(2*GV)+BR,vh*vy/GV),r(h.y+1.25+(h.my||0),h.z));
   for(const o of OB){const y=o.mill?o.mill.y+o.mill.R+o.r:o.by+Math.abs(o.d.my||0)+o.r;t=Math.max(t,r(y,o.z0))}
+  for(const q of h.pos||[])t=Math.max(t,r(q[1]+1.25,h.z));
+  for(const o of RG)t=Math.max(t,r(o.by+Math.abs(o.d.my||0)+o.r+.1,o.z));
+  if(GT)t=Math.max(t,r(GT.y+GT.hh+.2,GT.z));
+  if(PD)t=Math.max(t,r(BR+PD.vy*PD.vy/(2*GV)+BR,PD.z+vh*PD.vy/GV));
+  if(PT)t=Math.max(t,r(PT.oy+.35,h.z),r(PT.y+PT.r,PT.z));
   return Math.max(.56,t+.03);
 }
 function fitView(){
   if(!DH)return;
-  const t=viewTop();
-  F=Math.min(560,(DH-180-TOP)/(t+.47));{const lb=150+TOP+t*F,ub=DH-30-.47*F;HZ=Math.round(lb+Math.max(0,ub-lb)*.4)}BY=P(START[0],START[1],START[2]).y;HR=BR*F/(-CAMZ);
+  const t=viewTop(),m=(cover?150:66)+TOP;// 顶上只留关卡号和星星那一行；封面图还要放标题，多留一些
+  F=Math.min(560,(DH-m-30)/(t+.47));{const lb=m+t*F,ub=DH-30-.47*F;HZ=Math.round(lb+Math.max(0,ub-lb)*.4)}BY=P(START[0],START[1],START[2]).y;HR=BR*F/(-CAMZ);
 }
 function startLevel(i){
-  L=i;lv=LV[i];th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;starShown=0;lastStars=0;
+  L=i;lv=Object.assign({},LV[i]);lv.h=Object.assign({},lv.h);GV=G*(lv.g||1);WIND=lv.wind||0;th=TH[lv.t];T=0;goals=0;thrown=0;left=1e9;done=null;shot=null;parts=[];cheerT=0;netS=0;nextT=0;starShown=0;lastStars=0;
   hand.grab=false;hand.spin=0;sayT=0;
+  OB=[];MILLS=[];PD=PT=GT=null;
+  if(lv.port){const o=lv.port;PT={x:o.x,y:o.y,z:o.z,r:o.r,ox:lv.h.x,oy:lv.h.y+1.7,oz:lv.h.z,hit:0}}
+  if(lv.pad){// 起跳速度按「正中蹦床的那一球」算，让它刚好落进篮筐
+    const o=lv.pad,z=o.z;PD={bx:lv.h.x*z/lv.h.z,x:lv.h.x*z/lv.h.z,y:BR,z,r:o.r,mx:o.mx||0,sp:o.sp||0,vy:0,hit:0};
+    const t=(lv.h.z-z)/(vIdeal(PD)*Math.cos(ELEV));PD.vy=(lv.h.y-BR+GV*t*t/2)/t;
+  }
   const v=vIdeal(lv.h);
-  OB=[];MILLS=[];
+  RG=(lv.rings||[]).map(o=>({d:o,bx:lv.h.x*o.f+(o.dx||0),by:yAt(lv.h.z*o.f,v)+(o.dy||0),x:0,y:0,z:lv.h.z*o.f,r:o.r,on:false,hit:0}));
+  if(lv.gate){const o=lv.gate,z=lv.h.z*o.f;GT={x:lv.h.x*o.f,y:yAt(z,v),z,w:o.w,hh:.55,open:o.open,sp:o.sp,gap:0,hit:0}}
   (lv.obs||[]).forEach(o=>{
     const z=lv.h.z*o.f,cx=lv.h.x*o.f+(o.dx||0),cy=yAt(z,v)+(o.dy||0);
     if(o.mill){const m={x:cx,y:cy,z,R:o.R,n:o.mill,sp:o.sp};MILLS.push(m);for(let k=0;k<o.mill;k++)OB.push({mill:m,i:k,r:o.r,z0:z,p:[cx,cy,z],hit:0})}
     else OB.push({d:o,bx:cx,by:cy,r:o.r,z0:z,p:[cx,cy,z],hit:0});
   });
+  (lv.pops||[]).forEach(o=>{const z=lv.h.z*o.f,x=lv.h.pos?o.dx||0:lv.h.x*o.f+(o.dx||0),y=yAt(z,v)+(o.dy||0);OB.push({pop:true,d:o,bx:x,by:y,r:o.r,z0:z,p:[x,y,z],hit:0})});
   const f0=F,h0=HZ;fitView();if(f0!==F||h0!==HZ)bakeStatic();
   moveWorld();netReset();bakeLevel();
 }
 function moveWorld(){
+  for(const o of RG){const d=o.d,s=d.sp||0;o.x=o.bx+(d.mx||0)*Math.sin(T*s);o.y=o.by+(d.my||0)*Math.cos(T*s)}
+  if(PD)PD.x=PD.bx+PD.mx*Math.sin(T*PD.sp);
+  if(GT)GT.gap=GT.open*clamp(.5-.75*Math.cos(T*GT.sp),0,1);// 全关和全开各停一小会儿
   const h=lv.h,sp=h.sp||0;
   HP.x=h.x+(h.mx||0)*Math.sin(T*sp);HP.y=h.y+(h.my||0)*Math.sin(T*sp*1.3+1);HP.z=h.z;HP.tilt=(h.tilt||0)*Math.PI/180;
   OB.forEach(o=>{
@@ -332,6 +373,7 @@ function launch(v,phi,s){
   if(shot||left<=0||done)return false;
   const vh=v*Math.cos(ELEV);
   shot={p:START.slice(),v:[vh*Math.tan(phi),v*Math.sin(ELEV),vh],s,mg:CURVE*s/vh,w:s?s*SPINMAX*1.3:6,t:0,b:0,touched:false,scored:false,st:0,rot:hand.rot,ph:null,trail:[]};
+  RG.forEach(o=>{o.on=false});
   left--;thrown++;sfx.throw();
   return true;
 }
@@ -347,22 +389,52 @@ function goal(b){
   cheerT=1.9;shake=9;netS=1;sfx.goal();buzz(40);
   const q=P(HP.x,HP.y,HP.z);burst(q.x,q.y,26,60);
   for(let i=0;i<46;i++)parts.push({x:-OX+Math.random()*(DW+OX*2),y:104+Math.random()*16,vx:(Math.random()-.5)*90,vy:30+Math.random()*120,g:160,life:1.6+Math.random(),t:0,c:['#FF6B81','#FFD45C','#6BD6C9','#8FA8FF','#FFFFFF'][i%5],ci:i%5,s:3+Math.random()*4,r:Math.random()*TAU,vr:(Math.random()-.5)*12,k:i%9===8?4:i%3});
+  if(goals<needOf())return;
   lastStars=starsFor(thrown);save.stars[L]=Math.max(save.stars[L]|0,lastStars);
   done='win';doneT=0;save.lv=(L+1)%LV.length;save.top=Math.max(save.top,Math.min(L+1,LV.length-1));persist();
 }
+// 光圈、传送门、蹦床、滑门。z0 是这一步之前球的纵深，用来判断有没有穿过某个平面。
+function stepGear(b,z0){
+  const p=b.p,v=b.v;
+  for(const o of RG)if(!o.on&&z0<o.z&&p[2]>=o.z&&Math.hypot(p[0]-o.x,p[1]-o.y)<o.r){
+    o.on=true;o.hit=1;sfx.ring();buzz(12);const q=P(o.x,o.y,o.z);burst(q.x,q.y,8,20);
+  }
+  if(PT&&!b.warp&&z0<PT.z&&p[2]>=PT.z){
+    const dx=p[0]-PT.x,dy=p[1]-PT.y;
+    if(Math.hypot(dx,dy)<PT.r){
+      b.warp=true;PT.hit=1;b.mg=0;b.ph=null;b.trail=[];sfx.warp();buzz(20);
+      p[0]=PT.ox+dx*.4;p[1]=PT.oy;p[2]=PT.oz;v[0]=dx*.5;v[1]=-1.5;v[2]=0;
+    }
+  }
+  if(PD&&!b.b&&v[1]<0&&p[1]<BR+.06&&Math.hypot(p[0]-PD.x,p[2]-PD.z)<PD.r+.08){
+    p[1]=BR+.06;v[1]=PD.vy;b.mg=0;b.sq=1;PD.hit=1;sfx.spring();buzz(20);
+  }
+  if(GT)for(const d of[-1,1]){
+    const a=GT.x+d*GT.gap/2,c=a+d*GT.w,ux=p[0]-clamp(p[0],Math.min(a,c),Math.max(a,c)),uy=p[1]-clamp(p[1],GT.y-GT.hh,GT.y+GT.hh),uz=p[2]-clamp(p[2],GT.z-.06,GT.z+.06),q=Math.hypot(ux,uy,uz);
+    if(q>=BR||q<.0001)continue;
+    const nx=ux/q,ny=uy/q,nz=uz/q,vn=v[0]*nx+v[1]*ny+v[2]*nz;
+    if(vn<0){v[0]-=1.5*vn*nx;v[1]-=1.5*vn*ny;v[2]-=1.5*vn*nz;if(vn<-1)sfx.boing();GT.hit=1;b.touched=true;b.mg*=.3}
+    p[0]+=nx*(BR-q);p[1]+=ny*(BR-q);p[2]+=nz*(BR-q);
+  }
+}
 function stepShot(b,dt){
   b.t+=dt;
-  b.v[1]-=G*dt;
-  const p=b.p,v=b.v;
+  b.v[1]-=GV*dt;
+  const p=b.p,v=b.v,z0=p[2];
+  if(!b.scored&&!b.b)v[0]+=WIND*dt;
   if(!b.scored&&b.mg){const ax=b.mg*v[2],az=-b.mg*v[0];v[0]+=ax*dt;v[2]+=az*dt}
   p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt;
+  if(!b.scored)stepGear(b,z0);
   const ct=Math.cos(HP.tilt),sn=Math.sin(HP.tilt);
   const rx=p[0]-HP.x,ry=p[1]-HP.y,rz=p[2]-HP.z;
   const pu=rx*ct+ry*sn,h=-rx*sn+ry*ct,pw=rz,rad=Math.hypot(pu,pw);
   const as=lv.as||0;
   if(!b.scored&&!b.touched&&v[1]<0&&h>0&&h<2.6&&rad<1.2+.5*as){const m=AIM*(1+as)*dt;v[0]-=(rx*m+v[0]*m*.22);v[2]-=(rz*m+(v[2]-1.5)*m*.22)}
   if(!b.scored){
-    if(b.ph!==null&&b.ph>0&&h<=0&&rad<RR&&(-v[0]*sn+v[1]*ct)<0)goal(b);
+    if(b.ph!==null&&b.ph>0&&h<=0&&rad<RR&&(-v[0]*sn+v[1]*ct)<0&&!b.void){
+      if(RG.every(o=>o.on))goal(b);
+      else{b.void=true;sfx.nope();say='要先穿过光圈，进筐才算';sayT=2.4}
+    }
     else if(rad>.001){
       const qu=pu/rad*RR,qw=pw/rad*RR,du=pu-qu,dw=pw-qw,dist=Math.hypot(du,h,dw),lim=BR+RT;
       if(dist<lim&&dist>.0001){
@@ -382,7 +454,11 @@ function stepShot(b,dt){
   }
   b.ph=h;
   for(const o of OB){
+    if(o.dead)continue;
     const dx=p[0]-o.p[0],dy=p[1]-o.p[1],dz=p[2]-o.p[2],d=Math.hypot(dx,dy,dz),lim=BR*.85+o.r;
+    if(o.pop&&d<lim){// 气球：破掉，球被拖慢一截
+      o.dead=true;v[0]*=.62;v[2]*=.62;b.touched=true;b.mg*=.5;sfx.pop();buzz(12);const q=P(o.p[0],o.p[1],o.p[2]);burst(q.x,q.y,14,30);continue;
+    }
     if(d<lim&&d>.0001){
       const nx=dx/d,ny=dy/d,nz=dz/d,vn=v[0]*nx+v[1]*ny+v[2]*nz;
       if(vn<0){v[0]-=1.6*vn*nx;v[1]-=1.6*vn*ny;v[2]-=1.6*vn*nz;o.hit=1;sfx.boing();b.touched=true;b.mg*=.3;b.w*=.6}
@@ -408,7 +484,7 @@ function netKick(nx,ny,nz,vn){
 }
 function stepNet(dt,b){
   const A=NET.p,Q=NET.q;if(!A.length)return;
-  const mv=!!(b||lv.h.sp||NET.still<240);
+  const mv=!!(b||lv.h.sp||lv.h.pos||NET.still<240);
   if(!mv)return;
   for(let i=0;i<NC;i++){const r=netRest(i,0);A[i]=r;Q[i]=r.slice()}
   const damp=Math.pow(.2,dt),g=G*.7*dt*dt;
@@ -441,7 +517,7 @@ function drawNet(front,k){
 // 三星很快进下一关；没拿满时多停一会儿，留出点「再试一次」的时间。点屏幕可以直接跳过。
 const winHold=()=>lastStars<3?3:1.3;
 function endShot(){
-  shot=null;nextT=.1;
+  shot=null;nextT=goals&&!done&&lv.h.pos?.35:.1;
   if(!done&&left<=0){done='fail';doneT=0}
 }
 function finish(){
@@ -454,10 +530,14 @@ function update(dt){
   menuT+=dt;
   if(cheerT>0)cheerT-=dt;
   shake*=Math.pow(.002,dt);netS*=Math.pow(.03,dt);rimS*=Math.pow(.001,dt);
-  for(const o of OB)o.hit*=Math.pow(.01,dt);
+  for(const o of[...OB,...RG,GT,PD,PT])if(o)o.hit*=Math.pow(.01,dt);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.t+=dt;q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.r+=q.vr*dt;q.vx*=Math.pow(.4,dt);if(q.t>q.life)parts.splice(i,1)}
   if(scr==='menu')return;
-  T+=dt;moveWorld();
+  T+=dt;
+  if(goals&&!done&&!shot&&lv.h.pos){// 进一球后篮筐滑到下一个位置
+    const q=lv.h.pos[Math.min(goals,lv.h.pos.length)-1],k=1-Math.pow(.002,dt);lv.h.x+=(q[0]-lv.h.x)*k;lv.h.y+=(q[1]-lv.h.y)*k;
+  }
+  moveWorld();
   if(scr!=='play'){resT+=dt;return}
   if(nextT>0)nextT-=dt;
   if(sayT>0)sayT-=dt;
@@ -476,6 +556,7 @@ function update(dt){
         if((b.scored&&b.t-b.st>.6)||b.b>=2||(b.b&&!b.scored&&b.t-b.bt>.3)||b.t>5||b.p[2]>HP.z+5||Math.abs(b.p[0])>9)endShot();
       }
       NET.acc+=dt/n;
+      if(noNet)NET.acc=0;
       while(NET.acc>=NH){NET.acc-=NH;stepNet(NH,shot)}
     }
   }
@@ -528,7 +609,7 @@ function groundShadow(p,r){
   ctx.fillStyle='rgba(59,42,106,'+a+')';ctx.beginPath();ctx.ellipse(q.x,q.y,r*k*.9,r*k*.9*clamp(CAMY/(p[2]-CAMZ),.12,.5),0,0,TAU);ctx.fill();
 }
 function hoopStand(q,k,g,pw){
-  const h=lv.h,mode=h.mx?'cart':Math.abs(h.x)>=.8?'wall':'pole',ink=()=>{ctx.lineWidth=2.8;ctx.strokeStyle=INK;ctx.stroke()};
+  const h=lv.h,mode=h.mx||h.pos?'cart':Math.abs(h.x)>=.8?'wall':'pole',ink=()=>{ctx.lineWidth=2.8;ctx.strokeStyle=INK;ctx.stroke()};
   const shadow=(x,y,rx,ry)=>{ctx.fillStyle='rgba(59,42,106,.2)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.fill()};
   if(mode==='wall'){
     const sd=h.x>0?1:-1,ex=sd>0?DW+OX+10:-OX-10,xw=(sd>0?DW+OX:-OX)-sd*pw*2.6,top=q.y-k*1.55,ay=q.y-k*.55;
@@ -610,11 +691,79 @@ function drawShotBall(b,q){
   const sq=b.sq||0,st=sq>.02?1+.3*sq:1+Math.min(.22,sp*.012);
   drawBall(q.x,q.y,BR*q.k,b.rot,{face,st:sq>.02?1/st:st,sa:sq>.02?0:Math.atan2(vy,vx)});
 }
+// 观众站在球场两边的地上，进球时一起蹦。
+function drawPal(i,x,z){
+  const up=cheerT>0,q=P(x,0,z),h=clamp(q.k*1.15,44,62),ph=menuT*11+i*1.1;
+  ctx.fillStyle='rgba(59,42,106,.18)';ctx.beginPath();ctx.ellipse(q.x,q.y,h*.3,h*.08,0,0,TAU);ctx.fill();
+  const pi=img('pal'+i+'.png');
+  if(!pi){const hop=up?Math.abs(Math.sin(ph))*12:0;put(SP.pals[i],q.x,q.y-h*.4-hop,h/76);return}
+  const ci=up&&img('pal'+i+'_cheer.png'),im=ci||pi,hop=up?Math.abs(Math.sin(ph))*(ci?12:15):0,land=up?Math.max(0,-Math.cos(ph))**4:0;
+  const br=up?.08*land:.025*Math.sin(menuT*2.6+i*1.3),w=h*im.width/im.height;
+  ctx.save();ctx.translate(q.x,q.y-hop);ctx.rotate(up?Math.sin(ph*.5)*(ci?.08:.16):Math.sin(menuT*1.7+i*2)*.05);ctx.scale(1+br,1-br);
+  ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
+}
+function ringPath(x,y,r,col,w){ctx.beginPath();ctx.ellipse(x,y,r,r,0,0,TAU);ctx.lineWidth=w+5.5;ctx.strokeStyle=INK;ctx.stroke();ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()}
+function drawRing(o){
+  const q=P(o.x,o.y,o.z),r=(o.r+.1)*q.k*(1+.12*o.hit),n=10;
+  ctx.fillStyle=o.on?'rgba(107,214,160,.28)':'rgba(255,236,150,.2)';ctx.beginPath();ctx.arc(q.x,q.y,r,0,TAU);ctx.fill();
+  ringPath(q.x,q.y,r,o.on?'#5FD49A':'#FFD45C',Math.max(5,q.k*.1));
+  ctx.fillStyle='#fff';for(let i=0;i<n;i++){const a=T*.9+i*TAU/n;ctx.beginPath();ctx.arc(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,Math.max(1.3,q.k*.024),0,TAU);ctx.fill()}
+}
+function swirl(x,y,rx,ry,c0,c1,dir){
+  ctx.save();ctx.translate(x,y);ctx.scale(1,ry/rx);
+  const g=ctx.createRadialGradient(0,0,0,0,0,rx);g.addColorStop(0,'#fff');g.addColorStop(.35,c0);g.addColorStop(1,c1);
+  ctx.beginPath();ctx.arc(0,0,rx,0,TAU);ctx.fillStyle=g;ctx.fill();
+  ctx.lineCap='round';ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=Math.max(2,rx*.08);
+  for(let i=0;i<3;i++){ctx.beginPath();for(let k=0;k<=12;k++){const u=k/12,a=dir*(T*3+u*3.4)+i*TAU/3,r=rx*(.16+.72*u);ctx[k?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}ctx.stroke()}
+  ctx.restore();
+  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,TAU);ctx.lineWidth=4;ctx.strokeStyle=INK;ctx.stroke();
+}
+function drawGate(){
+  const c=P(GT.x,GT.y,GT.z),k=c.k,h=GT.hh*2*k,top=c.y-h/2,span=(GT.open/2+GT.w+.08)*k,gy=P(GT.x,0,GT.z).y,ink=w=>{ctx.lineWidth=w;ctx.strokeStyle=INK;ctx.stroke()};
+  ctx.lineCap='round';
+  for(const d of[-1,1]){ctx.beginPath();ctx.moveTo(c.x+d*span,top-6);ctx.lineTo(c.x+d*span,gy);ink(11);ctx.lineWidth=5.5;ctx.strokeStyle='#fff';ctx.stroke()}
+  ctx.beginPath();ctx.moveTo(c.x-span,top-6);ctx.lineTo(c.x+span,top-6);ink(11);ctx.lineWidth=5.5;ctx.strokeStyle='#FFD45C';ctx.stroke();
+  for(const d of[-1,1]){
+    const x0=c.x+d*GT.gap/2*k,w=GT.w*k,x=d<0?x0-w:x0,y=top+Math.sin(T*40)*GT.hit*2;
+    panel(x,y,w,h,10,th.obs,3.2);
+    ctx.fillStyle='rgba(255,255,255,.45)';for(let i=0;i<3;i++){ctx.beginPath();rrT(x+w*(.16+i*.25),y+h*.14,w*.13,h*.72,w*.06)(ctx);ctx.fill()}
+    ctx.beginPath();ctx.arc(x0+d*w*.09,c.y,Math.max(3,k*.06),0,TAU);ctx.fillStyle='#fff';ctx.fill();ink(2.2);
+  }
+}
+function drawPad(){
+  const q=P(PD.x,0,PD.z),rx=PD.r*q.k,ry=rx*clamp(CAMY/(PD.z-CAMZ),.12,.5)*1.25,hh=q.k*.2,dip=Math.sin(T*26)*PD.hit*5;
+  ctx.fillStyle='rgba(59,42,106,.22)';ctx.beginPath();ctx.ellipse(q.x,q.y+3,rx*1.12,ry*1.2,0,0,TAU);ctx.fill();
+  ctx.lineCap='round';for(const a of[-.85,-.35,.35,.85]){ctx.beginPath();ctx.moveTo(q.x+a*rx,q.y-hh);ctx.lineTo(q.x+a*rx,q.y+ry*Math.sqrt(1-a*a)*.8);ctx.lineWidth=7;ctx.strokeStyle=INK;ctx.stroke();ctx.lineWidth=2.6;ctx.strokeStyle='#fff';ctx.stroke()}
+  ctx.beginPath();ctx.ellipse(q.x,q.y-hh,rx,ry,0,0,TAU);ctx.fillStyle='#FF8FA3';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(q.x,q.y-hh+dip,rx*.76,ry*.72,0,0,TAU);ctx.fillStyle='#6C7BE8';ctx.fill();ctx.lineWidth=2.4;ctx.stroke();
+  ctx.beginPath();ctx.ellipse(q.x,q.y-hh+dip,rx*.36,ry*.34,0,0,TAU);ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;ctx.stroke();
+}
+// 横风：一道道白线顺着风向飘
+function drawWind(){
+  if(!WIND)return;
+  const d=Math.sign(WIND),span=DW+OX*2+160;ctx.lineCap='round';ctx.strokeStyle='#fff';
+  for(let i=0;i<9;i++){
+    const u=((i*.37+T*(.32+.05*(i%3)))%1),x=d>0?-OX-80+u*span:DW+OX+80-u*span,y=TOP+80+((i*71)%240)+Math.sin(T*2+i)*4,l=46+(i%3)*20;
+    ctx.globalAlpha=.6*Math.sin(u*Math.PI);ctx.lineWidth=3.2-(i%3)*.6;
+    ctx.beginPath();ctx.moveTo(x-d*l,y);ctx.quadraticCurveTo(x-d*l*.4,y-6,x,y);ctx.arc(x,y-5,5,Math.PI/2,Math.PI/2-d*4,d>0);ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
 function drawWorld(){
   put(SP.bg,0,0);skyFx();
-  for(const o of OB)groundShadow(o.p,o.r);
+  for(const o of OB)if(!o.dead)groundShadow(o.p,o.r);
+  for(const o of RG)groundShadow([o.x,o.y,o.z],o.r);
   if(shot)groundShadow(shot.p,BR);
   const items=[{z:HP.z+RR,f:hoopBack},{z:HP.z-RR,f:hoopFront}];
+  if(!cover){const e=(DW/2+OX)*(lv.h.z+1.2-CAMZ)/F,w=!lv.h.mx&&!lv.h.pos&&Math.abs(lv.h.x)>=.8?Math.sign(lv.h.x):0;
+    [-.86,-.62,.62,.86].forEach((u,i)=>{const m=w&&Math.sign(u)===w;items.push({z:lv.h.z+1.2+(i%3?.1:0),f:()=>drawPal(i,(m?-w*(Math.abs(u)>.7?.38:.14):u)*Math.min(e,3.6),lv.h.z+1.2)})})}
+  for(const o of RG)items.push({z:o.z,f:()=>drawRing(o)});
+  if(GT)items.push({z:GT.z,f:drawGate});
+  if(PD)items.push({z:PD.z+PD.r,f:drawPad});
+  if(PT){
+    items.push({z:PT.z,f:()=>{const q=P(PT.x,PT.y,PT.z),r=(PT.r+.08)*q.k*(1+.15*PT.hit+.02*Math.sin(T*4));swirl(q.x,q.y,r,r,'#7FD6FF','#3E7BEA',1)}});
+    items.push({z:PT.oz+.3,f:()=>{const q=P(PT.ox,PT.oy+.1,PT.oz),r=.6*q.k*(1+.15*PT.hit);swirl(q.x,q.y,r,r*.34,'#FFC27A','#F0683C',-1)}});
+  }
   for(const m of MILLS)items.push({z:m.z+.01,f:()=>{
     const c=P(m.x,m.y,m.z);
     ctx.lineCap='round';
@@ -624,7 +773,7 @@ function drawWorld(){
     if(hi){const z=30*c.k/80;ctx.save();ctx.translate(c.x,c.y);ctx.rotate(T*m.sp+Math.PI/2);ctx.drawImage(hi,-z/2,-z/2*hi.height/hi.width,z,z*hi.height/hi.width);ctx.restore()}
     else{ctx.beginPath();ctx.arc(c.x,c.y,7,0,TAU);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2.8;ctx.strokeStyle=INK;ctx.stroke()}
   }});
-  OB.forEach((o,i)=>items.push({z:o.p[2],f:()=>{const q=P(o.p[0],o.p[1],o.p[2]),w=Math.sin(T*30)*o.hit*.22;const br=.03*Math.sin(T*3.1+i*1.7);put(SP.obs[i],q.x,q.y+Math.sin(T*2.4+i)*2,1+w-br,Math.sin(T*1.6+i)*.07,1-w+br)}}));
+  OB.forEach((o,i)=>o.dead||items.push({z:o.p[2],f:()=>{const q=P(o.p[0],o.p[1],o.p[2]),w=Math.sin(T*30)*o.hit*.22;const br=.03*Math.sin(T*3.1+i*1.7);put(SP.obs[i],q.x,q.y+Math.sin(T*2.4+i)*2,1+w-br,Math.sin(T*1.6+i)*.07,1-w+br)}}));
   if(shot)items.push({z:shot.p[2],f:()=>{
     const b=shot,q=P(b.p[0],b.p[1],b.p[2]);
     b.trail.forEach((t,i)=>{ctx.globalAlpha=(i/b.trail.length)*.5;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(t[0],t[1],t[2]*(.25+.5*i/b.trail.length),0,TAU);ctx.fill()});
@@ -633,6 +782,7 @@ function drawWorld(){
   }});
   items.sort((a,b)=>b.z-a.z);
   for(const it of items)it.f();
+  if(!cover)drawWind();
 }
 function arrowArc(x,y,R,a0,a1,w){
   ctx.beginPath();ctx.arc(x,y,R,a0,a1,a1<a0);ctx.stroke();
@@ -680,49 +830,27 @@ function drawParts(){
   }
   ctx.globalAlpha=1;
 }
-function drawBandImage(bi,up){
-  const w=bi.width*SP.bandK,h=bi.height*SP.bandK,x0=180-w/2,y0=-6,n=Math.round(w/15),amp=up?3.2:1.3,sp=up?9:2.4;
-  if(TOP>0)ctx.drawImage(bi,0,0,bi.width,2,x0,y0-TOP,w,TOP+2);
-  for(let i=0;i<n;i++){
-    const sx=bi.width*i/n,sw=bi.width/n+1,dx=x0+w*i/n,dw=w/n+.6,ph=menuT*sp-i*.55*28*w/n/BAND_W,dy=Math.sin(ph)*amp*(.4+.6*Math.sin(Math.PI*i/(n-1)));
-    ctx.drawImage(bi,sx,0,sw,bi.height,dx,y0,dw,h+dy);
-  }
-  return y0+h*163/bi.height;
-}
-function drawBand(play){
+// 顶上一行：关卡号、机关小牌、星星。喝彩字在它下面弹出来。
+function drawTop(){
   if(cover)return;
-  ctx.save();ctx.translate(0,TOP);drawBandIn(play);ctx.restore();
-}
-function drawBandIn(play){
-  const up=cheerT>0,bi=SP.bandImg;
-  let ny=84;
-  if(bi)ny=drawBandImage(bi,up);else put(SP.band,0,0);
-  [30,76,284,330].forEach((x,i)=>{
-    const pi=img('pal'+i+'.png');
-    if(!pi){const hop=up?Math.abs(Math.sin(menuT*11+i*1.1))*12:Math.sin(menuT*2+i)*1.5;put(SP.pals[i],x,92-hop);return}
-    const ci=up&&img('pal'+i+'_cheer.png'),im=ci||pi,ph=menuT*11+i*1.1,hop=up?Math.abs(Math.sin(ph))*(ci?12:15):0,land=up?Math.max(0,-Math.cos(ph))**4:0;
-    const br=up?.08*land:.025*Math.sin(menuT*2.6+i*1.3),h=58,w=h*im.width/im.height;
-    ctx.save();ctx.translate(x,122-hop);ctx.rotate(up?Math.sin(ph*.5)*(ci?.08:.16):Math.sin(menuT*1.7+i*2)*.05);ctx.scale(1+br,1-br);
-    ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();
-  });
-  if(up){
+  ctx.save();ctx.translate(0,TOP);
+  if(cheerT>0){
     const u=1.9-cheerT,sc=u<.18?u/.18*1.25:u<.3?1.25-(u-.18)/.12*.25:1;
     const wi=img('cheer'+(cheerMsg==='好球！'?0:cheerMsg==='空心！'?1:2)+'.png');
-    ctx.save();ctx.translate(180,ny);ctx.scale(sc*(1+.04*Math.sin(menuT*14)),sc*(1-.04*Math.sin(menuT*14)));ctx.rotate(Math.sin(menuT*9)*.05);
-    if(wi){const w=200,h=w*wi.height/wi.width;ctx.drawImage(wi,-w/2,-h/2,w,h)}else txt(cheerMsg,0,0,cheerMsg.length>3?34:40,'#FFD45C',8);
+    ctx.save();ctx.translate(180,98);ctx.globalAlpha=clamp(cheerT*4,0,1);ctx.scale(sc*(1+.04*Math.sin(menuT*14)),sc*(1-.04*Math.sin(menuT*14)));ctx.rotate(Math.sin(menuT*9)*.05);
+    if(wi){const w=172,h=w*wi.height/wi.width;ctx.drawImage(wi,-w/2,-h/2,w,h)}else txt(cheerMsg,0,0,cheerMsg.length>3?34:40,'#FFD45C',8);
     ctx.restore();
   }
-  if(!play||cover)return;
   const pl=img('ui_pill.png'),pop=T<.5?1+Math.sin(T/.5*Math.PI)*.18:1,bob=Math.sin(menuT*2.2)*1.2;
+  const pill=(x,y,w,f)=>{ctx.save();ctx.translate(x,y);if(pl)ctx.drawImage(pl,-w/2,-19,w,88*pl.height/pl.width);else panel(-w/2+2,-16,w-4,32,16,'#FFFFFF');f();ctx.restore()};
   ctx.save();ctx.translate(66,29+bob);ctx.scale(pop,pop);ctx.rotate(Math.sin(menuT*1.3)*.03);
-  if(pl)ctx.drawImage(pl,-56,-19,112,88*pl.height/pl.width);else panel(-54,-16,108,32,16,'#FFFFFF');
-  txt('第 '+(L+1)+'/'+LV.length+' 关',0,1,16,INK);ctx.restore();
-  ctx.save();ctx.translate(306,29-bob);
-  if(pl)ctx.drawImage(pl,-46,-19,92,88*pl.height/pl.width);else panel(-42,-16,84,32,16,'#FFFFFF');
-  ctx.restore();
-  const pot=done==='win'?lastStars:Math.max(1,3-(shot?thrown-1:thrown));// 球还在飞时先不扣星
+  pill(0,0,112,()=>txt('第 '+(L+1)+'/'+LV.length+' 关',0,1,16,INK));ctx.restore();
+  pill(306,29-bob,92,()=>{});
+  const pot=done==='win'?lastStars:starsFor(thrown-(shot&&!shot.scored?1:0)+needOf()-goals);// 球还在飞时先不扣星
   for(let i=0;i<3;i++)drawStar(284+i*22,29,9.5,i<pot);
-  if(!up){const s=1+.03*Math.sin(menuT*2);ctx.save();ctx.translate(180,ny);ctx.scale(s,s);txt(th.name,0,0,22,'#fff',6);ctx.restore()}
+  const tag=needOf()>1?'进 '+goals+'/'+needOf():WIND?(WIND>0?'风 ›››':'‹‹‹ 风'):lv.g?'低重力':'';
+  if(tag)pill(191,29,84,()=>txt(tag,0,1,15,INK));
+  ctx.restore();
 }
 function bubble(cx,y,w,h){
   const bi=img('ui_bubble.png');
@@ -735,39 +863,40 @@ function bubble(cx,y,w,h){
 function drawWinStars(){
   if(done!=='win'||shot||scr!=='play'||cover)return;
   const a=clamp(doneT/.12,0,1);
-  ctx.save();ctx.globalAlpha=a;ctx.translate(180,154+TOP);ctx.scale(.85+.15*a,.85+.15*a);panel(-92,-34,184,68,34,'#FFFFFF');ctx.restore();
+  ctx.save();ctx.globalAlpha=a;ctx.translate(180,176+TOP);ctx.scale(.85+.15*a,.85+.15*a);panel(-92,-34,184,68,34,'#FFFFFF');ctx.restore();
   for(let i=0;i<3;i++){
     const u=doneT-.15-i*.22;if(u<0)continue;
-    const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=156+TOP-(i===1?4:0);
+    const sc=u<.12?u/.12*1.3:u<.22?1.3-(u-.12)/.1*.3:1,x=180+(i-1)*54,y=178+TOP-(i===1?4:0);
     ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);drawStar(0,0,i===1?24:21,i<lastStars);ctx.restore();
   }
   if(lastStars<3){
-    btn('retry',66,202+TOP,108,42,'再试一次','#FFB23E',17);
-    btn('next',186,202+TOP,108,42,'下一关','#FF6B81',17);
+    btn('retry',66,224+TOP,108,42,'再试一次','#FFB23E',17);
+    btn('next',186,224+TOP,108,42,'下一关','#FF6B81',17);
   }
 }
 // 连丢 3 球后，按住球时画一支箭头，指出照现在的转速手指该往哪边甩。
 // 返回 ang：手指方向（和 flick 里的换算相反）；blocked：这条路线会撞上不动的障碍，得多转几圈。
 function guideFor(s){
-  const v=vIdeal(lv.h),vh=v*Math.cos(ELEV),mg=CURVE*s/vh,dt=1/60;
+  const h=aimAt(),ay=h===lv.h?HP.y:h.y,v=vIdeal(h),vh=v*Math.cos(ELEV),mg=CURVE*s/vh,dt=1/60;
   const fly=phi=>{
-    const p=START.slice(),q=[vh*Math.tan(phi),v*Math.sin(ELEV),vh];let blocked=false,t=0;
+    const p=START.slice(),q=[vh*Math.tan(phi),v*Math.sin(ELEV),vh];let blocked=false,miss=false,t=0;
     for(;t<2.5;t+=dt){
-      q[1]-=G*dt;const ax=mg*q[2],az=-mg*q[0];q[0]+=ax*dt;q[2]+=az*dt;for(let a=0;a<3;a++)p[a]+=q[a]*dt;
-      for(const o of OB)if(o.d&&!o.d.mx&&Math.hypot(p[0]-o.p[0],p[1]-o.p[1],p[2]-o.p[2])<BR*.85+o.r)blocked=true;
-      if(q[1]<0&&p[1]<HP.y)break;
+      const z0=p[2];q[1]-=GV*dt;const ax=mg*q[2]+WIND,az=-mg*q[0];q[0]+=ax*dt;q[2]+=az*dt;for(let a=0;a<3;a++)p[a]+=q[a]*dt;
+      for(const o of RG)if(!o.d.mx&&z0<o.z&&p[2]>=o.z&&Math.hypot(p[0]-o.x,p[1]-o.y)>o.r)miss=true;
+      for(const o of OB)if(o.d&&!o.pop&&!o.d.mx&&Math.hypot(p[0]-o.p[0],p[1]-o.p[1],p[2]-o.p[2])<BR*.85+o.r)blocked=true;
+      if(q[1]<0&&p[1]<ay)break;
     }
-    return{x:p[0],t,blocked};
+    return{x:p[0],t,blocked,miss};
   };
-  const h=lv.h,hx=t=>h.x+(h.mx||0)*Math.sin((T+t+.1)*(h.sp||0));// 会动的篮筐按球飞到时的位置算
+  const hx=t=>(h===PD?PD.bx:h.x)+(h.mx||0)*Math.sin((T+t+.1)*(h.sp||0));// 会动的篮筐按球飞到时的位置算
   let a=-.8,b=.8,m=0,f=null;
   for(let i=0;i<12;i++){m=(a+b)/2;f=fly(m);if(f.x<hx(f.t))a=m;else b=m}
-  return{ang:m/.8,blocked:f.blocked};
+  return{ang:m/.8,blocked:f.blocked,miss:f.miss};
 }
 function drawGuide(){
   if(cover||scr!=='play'||!hand.grab||thrown<3)return '';
   let s=clamp(hand.spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
-  const g=guideFor(s),r0=HR+58,r1=HR+168,col=g.blocked?'#D9D4E6':'#FFD45C';
+  const g=guideFor(s),r0=HR+58,r1=HR+168,col=g.blocked||g.miss?'#D9D4E6':'#FFD45C';
   ctx.save();ctx.translate(180,BY);ctx.rotate(g.ang);ctx.lineCap='round';ctx.lineJoin='round';
   for(const pass of[0,1]){
     ctx.strokeStyle=ctx.fillStyle=pass?col:INK;ctx.lineWidth=pass?7:13;
@@ -775,8 +904,8 @@ function drawGuide(){
     ctx.beginPath();ctx.moveTo(0,-r1-10);ctx.lineTo(12,-r1+10);ctx.lineTo(-12,-r1+10);ctx.closePath();ctx.lineWidth=pass?1:7;ctx.fill();ctx.stroke();
   }
   ctx.restore();
-  const two=OB.filter(o=>o.d&&!o.d.mx).length>1;
-  return g.blocked?(two?'少转一点，从中间过':'多转几圈才绕得开'):'往箭头方向甩';
+  const two=OB.filter(o=>o.d&&!o.pop&&!o.d.mx).length>1;
+  return g.blocked?(two?'少转一点，从中间过':'多转几圈才绕得开'):g.miss?(s<0?'换个方向转，才穿得过光圈':'多转几圈，才穿得过光圈'):'往箭头方向甩';
 }
 function toolBtn(id,x,y,icon){
   const dn=pressed===id?2:0;
@@ -803,13 +932,14 @@ function drawTools(){
 function drawMenu(){
   hits=[];
   ctx.fillStyle='rgba(59,42,106,.42)';ctx.fillRect(-OX,0,DW+OX*2,DH);
-  const y=Math.max(TOP+20,(DH-394)/2);
-  panel(24,y,312,394,28,'#FFFFFF');
+  const y=Math.max(TOP+20,(DH-446)/2);
+  panel(24,y,312,446,28,'#FFFFFF');
   txt('选关',180,y+36,26,'#FFD45C',7);
   txt('★ '+starTotal()+' / '+LV.length*3,180,y+66,15,'#6A6890');
   toolBtn('close',280,y+12,()=>{ctx.beginPath();ctx.moveTo(-7,-7);ctx.lineTo(7,7);ctx.moveTo(7,-7);ctx.lineTo(-7,7);ctx.stroke()});
-  for(let i=0;i<LV.length;i++){
-    const x=40+(i%4)*71,cy=y+86+Math.floor(i/4)*74,open=i<=save.top,id='go'+i,dn=pressed===id?2:0;
+  for(let p=0;p*16<LV.length;p++)btn('pg'+p,54+p*132,y+388,120,40,(p*16+1)+'–'+Math.min(LV.length,p*16+16),p===menuPage?'#FF6B81':'#C9C2DC',17);
+  for(let i=menuPage*16;i<Math.min(LV.length,menuPage*16+16);i++){
+    const x=40+(i%4)*71,cy=y+86+Math.floor(i%16/4)*74,open=i<=save.top,id='go'+i,dn=pressed===id?2:0;
     ctx.globalAlpha=open?1:.45;
     panel(x,cy+dn,66,64,16,!open?'#D9D4E6':i===L?'#FFE9A8':TH[LV[i].t].sky[1],i===L?4:2.6);
     txt(''+(i+1),x+33,cy+23+dn,22,INK);
@@ -837,6 +967,9 @@ function drawPlayHud(){
   const tip=sayT>0?say:thrown===0?lv.tip:'';
   if(tip&&!hand.grab&&!shot&&!done){
     ctx.font='900 15px '+FONT;const w=ctx.measureText(tip).width+30;
+    if(PD){// 蹦床就在气泡那个位置，提示挪到顶上，免得挡住
+      panel(180-w/2,64+TOP,w,32,16,'#FFFFFF',2.8);txt(tip,180,81+TOP,15,INK);return;
+    }
     const pop=T<.4?Math.sin(T/.4*Math.PI/2):1,bob=Math.sin(menuT*2.5)*2;
     ctx.save();ctx.translate(180,BY-HR-48+bob);ctx.scale(pop,pop);ctx.translate(-180,-(BY-HR-48));
     bubble(180,BY-HR-64,w,32);txt(tip,180,BY-HR-47,15,INK);ctx.restore();
@@ -849,9 +982,7 @@ function render(){
   if(shake>.3)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
   drawWorld();
   const gt=drawGuide();drawHand();if(gt)txt(gt,180,BY+HR+24,16,'#fff',5);
-  drawParts();drawBand(true);
-  // 甩得很高的球会碰到横幅，这时把球画在横幅前面，免得看不见。
-  if(shot&&!cover){const q=P(shot.p[0],shot.p[1],shot.p[2]);if(q.y-BR*q.k<TOP+140)drawShotBall(shot,q)}
+  drawParts();drawTop();
   drawPlayHud();drawWinStars();
   if(scr==='play')drawTools();
   if(scr==='menu')drawMenu();
@@ -864,7 +995,8 @@ function act(id){
   if(id==='again'){sfx.tap();scr='play';startLevel(0)}
   else if(id==='retry'){sfx.tap();startLevel(L)}
   else if(id==='next')finish();
-  else if(id==='menu'){sfx.tap();menuFrom=scr;hand.grab=false;hand.spin=0;scr='menu'}
+  else if(id==='menu'){sfx.tap();menuFrom=scr;hand.grab=false;hand.spin=0;menuPage=L>>4;scr='menu'}
+  else if(id.indexOf('pg')===0){sfx.tap();menuPage=+id.slice(2)}
   else if(id==='close'){sfx.tap();scr=menuFrom}
   else if(id==='mute'){save.mute=!save.mute;persist();sfx.tap()}
   else if(id.indexOf('go')===0){sfx.tap();scr='play';save.lv=+id.slice(2);persist();startLevel(save.lv)}
@@ -918,7 +1050,7 @@ function up(e){
   hand.spin=0;
 }
 function flick(sp,ang,spin){
-  const v0=vIdeal(lv.h),v=clamp(v0+1.5*(1-.7*(lv.as||0))*Math.log(sp/1300),v0-2.5,v0+1.6),phi=clamp(ang*.8,-.8,.8);
+  const v0=vIdeal(aimAt()),q=Math.sqrt(lv.g||1),v=clamp(v0+1.5*q*(1-.7*(lv.as||0))*Math.log(sp/1300),v0-2.5*q,v0+1.6*q),phi=clamp(ang*.8,-.8,.8);
   let s=clamp(spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
   return launch(v,phi,s);
 }
@@ -946,8 +1078,8 @@ on(window,'resize',resize);
 
 window.__sh={
   flick,launch,act,P,guide:guideFor,
-  setCover(v){cover=!!v},
-  get state(){return{saveMode,say:sayT>0?say:'',stars:save.stars.slice(),top:save.top,mute:save.mute,hits:hits.map(h=>Object.assign({},h)),TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(lv.h),ball:{x:180,y:BY},view:{SC,OX,DH}}},
+  setCover(v){cover=!!v},setNet(v){noNet=!v},levels:LV.length,oldMap:OLD,
+  get state(){return{saveMode,say:sayT>0?say:'',stars:save.stars.slice(),top:save.top,mute:save.mute,hits:hits.map(h=>Object.assign({},h)),TOP,scr,L,goals,left,thrown,done,shot:shot?{p:shot.p.slice(),t:shot.t,scored:shot.scored}:null,hoop:{x:HP.x,y:HP.y,z:HP.z},saved:save.lv,ideal:vIdeal(aimAt()),need:needOf(),T,rings:RG.map(o=>o.on),pops:OB.filter(o=>o.dead).length,ball:{x:180,y:BY},view:{SC,OX,DH}}},
   step(sec){const n=Math.round(sec*120);for(let i=0;i<n;i++)update(1/120)}
 };
 
