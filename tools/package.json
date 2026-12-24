@@ -6,10 +6,13 @@
     "playtest": "node playtest.js",
     "cover": "node cover.js",
     "test:xhs": "node xhs-test.js",
-    "pack:xhs": "node pack-xhs.js"
+    "pack:xhs": "node pack-xhs.js",
+    "build:douyin": "node build-douyin.js",
+    "preview:card": "node build-card-preview.js"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^0.1.0",
-    "acorn": "^8.19.2"
+    "acorn": "^8.19.2",
+    "esbuild": "^0.28.2"
   }
 }

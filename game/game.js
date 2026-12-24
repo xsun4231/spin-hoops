@@ -59,7 +59,7 @@ let say='',sayT=0;
 let HP={x:0,y:3,z:7,tilt:0},OB=[],MILLS=[],RG=[],GT=null,PD=null,PT=null,GV=G,WIND=0,noNet=false,menuPage=0,parts=[],hits=[],pressed=null,ac=null;
 const SP={pals:[],obs:[]};
 const ART={};let artDirty=false;
-function img(n){let a=ART[n];if(!a){a=ART[n]={im:new Image(),ok:false};a.im.onload=()=>{a.ok=true;artDirty=true};a.im.onerror=()=>{a.bad=true};a.im.src='art/'+n}return a.ok?a.im:null}
+function img(n){let a=ART[n];if(!a){a=ART[n]={im:new Image(),ok:false};a.im.onload=()=>{a.ok=true;artDirty=true};a.im.onerror=()=>{a.bad=true};a.im.src=window.__shArt?window.__shArt(n):'art/'+n}return a.ok?a.im:null}
 ['ball','ball_dizzy','ball_happy','ball_sad','board','hub','obs0','obs1','obs2','obs3','obs_mill','ui_pill','ui_bubble','cheer0','cheer1','cheer2',
  'cloud0','cloud1','cloud2','cloud3','pal0','pal1','pal2','pal3','pal0_cheer','pal1_cheer','pal2_cheer','pal3_cheer',
  'fx_conf0','fx_conf1','fx_conf2','fx_conf3','fx_conf4','fx_dot0','fx_dot1','fx_dot2','fx_dot3','fx_dot4','fx_star0','fx_star1','fx_heart0','fx_heart1','fx_spark0','fx_spark1'].forEach(n=>img(n+'.png'));
@@ -298,6 +298,7 @@ function bakeLevel(){
 }
 // 顶部避让：刘海安全区，以及小红书胶囊按钮（9.55+ 的 getWindowInfo 给出 menuButtons.capsule）。
 function safeTop(){
+  if(typeof window.__shTop==='number')return window.__shTop;// 抖音落地页由外层量好顶栏高度传进来
   try{const d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden';
     document.body.appendChild(d);const h=d.offsetHeight||0;document.body.removeChild(d);return h}catch(e){return 0}
 }
@@ -921,7 +922,7 @@ function drawTools(){
     ctx.beginPath();ctx.arc(0,0,9,-.9,Math.PI*1.35);ctx.stroke();
     ctx.beginPath();ctx.moveTo(1,-9);ctx.lineTo(10,-12);ctx.lineTo(9.5,-2.5);ctx.closePath();ctx.fill();
   });
-  toolBtn('mute',304,y,()=>{
+  if(!window.__shNoAudio)toolBtn('mute',304,y,()=>{
     ctx.beginPath();ctx.moveTo(-11,-4);ctx.lineTo(-6,-4);ctx.lineTo(0,-10);ctx.lineTo(0,10);ctx.lineTo(-6,4);ctx.lineTo(-11,4);ctx.closePath();ctx.fill();
     ctx.beginPath();
     if(save.mute){ctx.moveTo(5,-4);ctx.lineTo(12,4);ctx.moveTo(12,-4);ctx.lineTo(5,4)}

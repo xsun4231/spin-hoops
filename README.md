@@ -31,6 +31,8 @@ npm run playtest     # 32 关逐关自动试玩，检查星级、通关画面和
 npm run cover        # 重新生成 store/cover-9x16.png
 npm run test:xhs     # 模拟小红书容器：存档按版本选存储、读失败不覆盖、胶囊避让、振动
 npm run pack:xhs     # 检查并打出 dist/spin-hoops-xhs.zip（小红书小工具上传包）
+npm run build:douyin # 改过 game/game.js 之后重新生成抖音落地页用的游戏模块
+npm run preview:card # 生成兴趣卡的网页试玩版 dist/card-preview/
 ```
 
 中文字体会自动找本机的微软雅黑、苹方或文泉驿；都没有时用 `SH_FONT=字体路径` 指定。
@@ -45,6 +47,12 @@ npm run pack:xhs     # 检查并打出 dist/spin-hoops-xhs.zip（小红书小工
 1. `cd tools && npm install && npm run pack:xhs`，得到 `dist/spin-hoops-xhs.zip`（根目录就是 `index.html` 和 `game.js`）。脚本会先按小红书文档检查：单一 HTML 入口、脚本外置、ES2017 语法、没有联网和其他禁用能力。
 2. 在小红书创作服务平台上传这个 zip，先用预览在真机上试：上滑出手、顶栏是否被胶囊挡住、有没有声音、退出再进存档还在不在。
 3. 不需要勾选任何权限（没用到相机、麦克风、头像昵称、排行榜）。
+
+## 抖音兴趣卡（douyin-card/）
+
+- `opencard/` 是兴趣卡页面：箭头自己摆，点一下投球，一轮五球。玩法在 `opencard/src/lib/card-game.ts`。平台只允许卡面用点击，所以没有甩球。
+- `src/` 是落地页：完整 32 关。游戏本体 `src/lib/spin-hoops.js` 由 `npm run build:douyin` 从 `game/game.js` 生成，不要手改。
+- 平台工程要用 `interest-card-cli` 建，图片用 `node tools/gen-assets.cjs` 转存到平台。没转存时画面会退回画布画的替代图形。
 
 ## 补图
 
