@@ -14,7 +14,6 @@ const TH=[
 // 关卡。h 篮筐，as 辅助力度，obs 障碍球（mill 是风车）。另外的机关：
 // pops 气球（碰一下就破，本关内不再出现）；rings 光圈（同一球先全部穿过，进筐才算）；wind 横风；
 // pad 蹦床（球落上去会弹向篮筐）；gate 会开合的滑门；port 传送门（穿进去从篮筐上方掉下来）；
-// spin 投得进的转速范围（1 是转满，约 3 圈，负数是逆时针），只在有些转速投不进的关卡写，提示箭头要用；
 // g 重力倍数；need 要进几球（h.pos 是每进一球后篮筐挪去的位置）；par 三星允许用几球，默认等于 need。
 const LV=[
   {t:0,h:{x:0,y:2.9,z:6.5},as:1,tip:'按住篮球，向上一甩',hint:'flick'},
@@ -161,7 +160,6 @@ const buzz=ms=>{if(dry)return;try{
   if(xhsTool()){if(xhsVib&&ms>=10)Promise.resolve(xhsTool().vibrateShort({type:ms>=30?'medium':'light'})).catch(()=>{});return}
   navigator.vibrate&&navigator.vibrate(ms);
 }catch(e){}};
-// 预演（rehearse）时换成不出声的那一套。
 const SFX={
   tick:p=>tone(500+p*500,.05,'triangle',.06),
   throw:()=>tone(300,.18,'sine',.12,2.2),
@@ -317,7 +315,7 @@ if(xhsHas('getWindowInfo'))xhsVersion().then(v=>{
 function resize(){
   const dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=window.innerWidth;H=window.innerHeight;
-  if(!(W>0&&H>0)){W=0;return}// 容器还没给尺寸，等下一帧再量
+  if(!(W>0&&H>0)){W=0;return}
   TOPPX=Math.max(safeTop(),CAPPX);
   SC=Math.min(W/DW,(H-TOPPX)/560);S=SC*dpr;DH=H/SC;OX=(W/SC-DW)/2;TOP=TOPPX/SC;
   fitView();
@@ -530,13 +528,11 @@ function drawNet(front,k){
 }
 // 三星很快进下一关；没拿满时多停一会儿，留出点「再试一次」的时间。点屏幕可以直接跳过。
 const winHold=()=>lastStars<3?3:1.3;
-// 没进的球：方向和转速不变，只换力度就能进的话，告诉玩家是轻了还是重了。
 function powerTip(b){
   const c=b.cast;if(!c||b.scored||b.void||b.popped||(sayT>0&&say))return;
   const v0=vIdeal(aimAt());
   for(const sp of[REF,1150,2000]){
     const v=powerOf(sp,v0);if(Math.abs(v-c.v)<.12||!rehearse(v,c.phi,c.s,c.T-T))continue;
-    // 会动的关卡，下一球的时机不一样，只说这一球
     say=moving()?(v>c.v?'这球轻了':'这球重了'):v>c.v?'方向对了，再用力一点':'方向对了，轻一点';sayT=2;return;
   }
 }
@@ -839,7 +835,6 @@ function drawHand(guided){
     txt(d>0?'往右拐 ›':'‹ 往左拐',x+d*4,y-HR-34,17,'#fff',5);
   }
   if(!hand.grab&&lv.hint&&thrown===0){
-    // 示范的手势照着做就能进：要转的先画满三圈，再往预演出来的方向甩
     const sp=lv.hint==='spin',t=menuT%(sp?3:2.2),turn=sp?1.9:0;let fx=180,fy=BY,a=1;
     if(t<turn){const an=t/turn*TAU*3-Math.PI/2;fx+=Math.cos(an)*30;fy+=Math.sin(an)*30}
     else{const v=Math.min(1,(t-turn)/(sp?.8:1.1)),d=v*150;fx+=Math.sin(lv.demo)*d;fy-=Math.cos(lv.demo)*d+(sp?30:0);a=1-v}
@@ -900,9 +895,7 @@ function drawWinStars(){
     btn('next',186,224+TOP,108,42,'下一关','#FF6B81',17);
   }
 }
-// 预演一球：用真正的飞行算法把这一球从头飞到尾，返回进没进。不出声、不动分数，算完世界原样放回。
-// wait 是多少秒以后出手（会动的机关按那时的位置算）。没破的气球当它不在：先砸破再投也是正路。
-let viaPop=false;// 刚预演的这一球路上会不会先碰到没破的气球
+let viaPop=false;
 function rehearse(v,phi,s,wait){
   const pops=OB.filter(o=>o.pop&&!o.dead);viaPop=false;
   const T0=T,rim0=rimS,gear=[...OB,...RG,GT,PD,PT].filter(Boolean).map(o=>[o,o.hit,o.on,o.dead]),b=ballOf(v,phi,s),dt=1/60;
@@ -920,9 +913,7 @@ function rehearse(v,phi,s,wait){
   return b.scored;
 }
 // 连丢 3 球后，按住球时画一支箭头，指出照现在的转速手指该往哪边甩。
-// 先按没有障碍的路线估一个方向，再从那里往两边一格一格预演，找到能进的一段就指向它的正中。
-// 一次要预演十几到几十球，所以分到很多帧里做：step 每次只试一球，做完把 done 置真。
-const REF=1500,AIMSTEP=.05,AIMMAX=.95;// 预演用的甩手速度；手指最多能偏多少（再偏就不算往上甩了）
+const REF=1500,AIMSTEP=.05,AIMMAX=.95;
 function roughAim(s){
   const h=aimAt(),ay=h===lv.h?HP.y:h.y,v=vIdeal(h),vh=v*Math.cos(ELEV),mg=CURVE*s/vh,dt=1/60;
   const fly=phi=>{
@@ -937,7 +928,6 @@ function roughAim(s){
   for(let i=0;i<12;i++){m=(a+b)/2;const f=fly(m);if(f.x<hx(f.t))a=m;else b=m}
   return clamp(m/.8,-AIMMAX,AIMMAX);
 }
-// waits：出手时刻，都能进才算数。会动的关卡给几个时刻，免得刚看到箭头就过时。
 function seek(s,waits){
   const mid=roughAim(s),v=powerOf(REF,vIdeal(aimAt())),n=Math.ceil(2*AIMMAX/AIMSTEP),turn=[0],o={s,ang:mid,ok:false,done:false};
   for(let i=1;i<=n;i++)turn.push(i,-i);
@@ -956,7 +946,6 @@ function seek(s,waits){
   return o;
 }
 const moving=()=>!!(GT||MILLS.length||lv.h.sp||(PD&&PD.mx)||OB.some(o=>o.d&&o.d.sp)||RG.some(o=>o.d.sp));
-// 这一关只有某些转速投得进时（关卡里的 spin），看现在差在哪：0 没问题，1 多转，-1 少转，2 换方向，±3 顺/逆时针多转。
 function spinAdvice(s){
   const ok=lv.spin;
   if(!ok||ok.some(q=>s>=q[0]-.03&&s<=q[1]+.03))return 0;
@@ -964,18 +953,17 @@ function spinAdvice(s){
   if(Math.abs(s)<.1)return ok.length>1?1:e>0?3:-3;
   return e*s<0?2:Math.abs(e)>Math.abs(s)?1:-1;
 }
-// 给测试用：一口气算完现在就出手的方向。
 function guideFor(s){
   const o=seek(s,[0]);while(!o.done)o.step();
   return{ang:o.ang,ok:o.ok,advice:spinAdvice(s)};
 }
-let aid=null,aidJob=null;// aid 是最近一次算完的结果
+let aid=null,aidJob=null;
 function stepGuide(){
   if(cover||scr!=='play'||!hand.grab||thrown<3){aid=aidJob=null;return}
   let s=clamp(hand.spin/SPINMAX,-1,1);if(Math.abs(s)<.1)s=0;
   const mv=moving();
   if(!aidJob){
-    if(!mv&&aid&&aid.ok&&Math.abs(aid.s-s)<.03)return;// 不动的关卡、转速没变，不用重算
+    if(!mv&&aid&&aid.ok&&Math.abs(aid.s-s)<.03)return;
     aidJob=seek(s,mv?[.3,.55,.8]:[0]);
   }
   const t0=performance.now();
@@ -994,7 +982,6 @@ function guideText(s){
   if(!aid)return '';
   return aid.ok?aid.pop?'先砸破气球':'往箭头方向甩':moving()?'等一等，看准空档':'换个转速试试';
 }
-// 字放在球的上方：放在下面会被手指挡住，矮屏上还会出界。
 function drawGuide(){
   if(cover||scr!=='play'||!hand.grab||thrown<3)return '';
   const s=clamp(hand.spin/SPINMAX,-1,1),msg=guideText(s);
@@ -1105,7 +1092,6 @@ function act(id){
   else if(id.indexOf('lv')===0)startLevel(+id.slice(2));
 }
 const pt=e=>({x:e.clientX/SC-OX,y:e.clientY/SC});
-// 一个采样点。t 是事件自带的时间，w 是收到它的时间：掉帧时事件会晚到，按 w 算速度就不准。
 const sample=e=>{const p=pt(e),w=performance.now();return{t:typeof e.timeStamp==='number'?e.timeStamp:w,w,x:p.x,y:p.y}};
 const hitAt=(x,y)=>{for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(x>=h.x-4&&x<=h.x+h.w+4&&y>=h.y-4&&y<=h.y+h.h+4)return h.id}return null};
 function down(e){
@@ -1117,7 +1103,7 @@ function down(e){
   pressed=hitAt(p.x,p.y);
   if(pressed)return;
   const onBall=Math.hypot(p.x-180,p.y-BY)<HR+40;
-  if(scr==='play'&&done==='win'&&!shot&&doneT>(onBall?.1:.35)){finish();if(scr!=='play')return}// 直接接着按住下一关的球，这一甩不白甩
+  if(scr==='play'&&done==='win'&&!shot&&doneT>(onBall?.1:.35)){finish();if(scr!=='play')return}
   if(scr==='play'&&!done&&!shot&&left>0&&nextT<=0&&onBall){
     hand.grab=true;hand.sx=hand.x=p.x;hand.sy=hand.y=p.y;hand.spin=0;hand.tick=0;hand.lv=null;aid=aidJob=null;
     hand.mark=sample(e);hand.samples=[hand.mark];
@@ -1126,13 +1112,11 @@ function down(e){
 }
 function move(e){
   if(!hand.grab||e.pointerId!==hand.pid)return;
-  // 掉帧时浏览器会把中间的点合并成一个事件，拆开来用，圈数和速度才准
   const all=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
   for(const q of all.length?all:[e])track(sample(q));
 }
 function track(p){
   const s=hand.samples,l=s[s.length-1],dx=p.x-l.x,dy=p.y-l.y;
-  // 圈数隔 6 像素才算一段：点很密、手指发抖时，相邻两点的方向是乱的。力度仍用每个点
   const m=hand.mark,ex=p.x-m.x,ey=p.y-m.y;
   if(Math.hypot(ex,ey)>6){
     if(hand.lv){const c=hand.lv[0]*ey-hand.lv[1]*ex,d=hand.lv[0]*ex+hand.lv[1]*ey;hand.spin=clamp(hand.spin+clamp(Math.atan2(c,d),-1.1,1.1),-SPINMAX*1.05,SPINMAX*1.05)}
@@ -1150,17 +1134,13 @@ function up(e){
   hand.grab=false;
   const s=hand.samples,end=sample(e),k0=end.t-s[0].t,k1=end.w-s[0].w;
   s.push(end);
-  if(!(k0>k1*.3&&k0<k1*3+30))for(const q of s)q.t=q.w;// 有的环境事件时间不动或单位不对，退回收到的时间
-  // 从 i 往回看 ms 毫秒，返回这一段的整体方向
-  const back=(i,ms)=>{while(i>0&&Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y)<=.5)i--;// 松手前停住的那一下没有方向
+  if(!(k0>k1*.3&&k0<k1*3+30))for(const q of s)q.t=q.w;
+  const back=(i,ms)=>{while(i>0&&Math.hypot(s[i].x-s[i-1].x,s[i].y-s[i-1].y)<=.5)i--;
     let j=Math.max(0,i-1);while(j>0&&s[i].t-s[j-1].t<ms)j--;const x=s[i].x-s[j].x,y=s[i].y-s[j].y,l=Math.hypot(x,y)||1;return[x/l,y/l]};
-  // 第 k 小段有没有偏离方向 u；没动的不算
   const off=(k,u)=>{const x=s[k].x-s[k-1].x,y=s[k].y-s[k-1].y,l=Math.hypot(x,y);return l>.5&&(x*u[0]+y*u[1])/l<.8};
-  // 抬手时手指常会滚一下。末尾 60 毫秒里跟这一甩的大方向不一致的小段去掉，按滚之前算
   let n=s.length-1;const main=back(n,100);
   for(let k=n;k>1&&end.t-s[k-1].t<60;k--)if(off(k,main))n=k-1;
   const p1=s[n],t1=end.t,u=back(n,40);
-  // 往回找这一甩从哪里开始：隔 6 像素看方向，点再密也能分清画圈和上甩
   const turned=i=>{let k=i-1;while(k>0&&Math.hypot(s[i].x-s[k].x,s[i].y-s[k].y)<6)k--;const x=s[i].x-s[k].x,y=s[i].y-s[k].y,l=Math.hypot(x,y);return l>4&&(x*u[0]+y*u[1])/l<.8};
   let i=n;while(i>0&&t1-s[i-1].t<140&&!turned(i))i--;
   const a=s[i],dt=(t1-a.t)/1000;
@@ -1172,7 +1152,6 @@ function up(e){
   flick(sp,Math.atan2(vx,-vy),hand.spin);
   hand.spin=0;
 }
-// 甩手速度换成出手速度：越用力越远，辅助大的关卡差得少一些。
 function powerOf(sp,v0){
   const q=Math.sqrt(lv.g||1);
   return clamp(v0+1.5*q*(1-.7*(lv.as||0))*Math.log(sp/1300),v0-2.5*q,v0+1.6*q);

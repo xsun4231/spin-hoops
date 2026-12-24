@@ -20,7 +20,6 @@ function size(w,h){
 }
 document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>size(+b.dataset.w,+b.dataset.h));
 size(343,300);
-// 网址后面加 ?taplog，每次点击在控制台记一行
 const taplog=/[?&]taplog/.test(location.search);$('tap').onclick=()=>{const how=card.tap();if(taplog)console.info('[spin-hoops] tap',Date.now(),how)};$('again').onclick=()=>card.restart();
 let full=null,onCard=true,last=0;
 (function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(onCard){card.step(dt);card.draw()}requestAnimationFrame(loop)})(0);

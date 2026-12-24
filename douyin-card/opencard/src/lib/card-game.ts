@@ -5,7 +5,6 @@
 export type Shot = 'hit' | 'miss'
 export type Phase = 'aim' | 'fly' | 'over'
 export type CardState = { phase: Phase; round: number; shots: Shot[]; tip: string; cheer: string }
-// 一次点击被怎么处理：投出、新球刚出来只动一下、跳到下一球、球还在飞、一轮已结束
 export type Tap = 'throw' | 'early' | 'skip' | 'flying' | 'over'
 export type Pic = { width: number; height: number }
 export type CardGame = {
@@ -19,7 +18,6 @@ export type CardGame = {
 }
 
 type Vec = [number, number, number]
-// big：篮筐放大几倍，第一球放宽，让第一次玩的人先进一个
 type Round = { x: number; big: number; move: number; speed: number; spin: number; block: boolean; swing: number; tip: string }
 type Bit = { x: number; y: number; vx: number; vy: number; t: number; life: number; pic: string; size: number; rot: number; vr: number }
 
@@ -36,7 +34,7 @@ const ELEV = (60 * Math.PI) / 180
 const START: Vec = [0, 0.35, 0]
 const HZ = 5.4 // 篮筐离人多远
 const HY = 2.7
-const READY = 0.25 // 新球出来多久后才能投
+const READY = 0.25
 const SPAN = 0.55 // 箭头摆到多斜
 const TD = (HZ * G) / (2 * Math.cos(ELEV) ** 2 * (HZ * Math.tan(ELEV) - (HY - START[1])))
 const V0 = Math.sqrt(TD * HZ)
@@ -73,8 +71,8 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
   let T = 0
   let aimT = 0
   let wait = 0
-  let poke = 0 // 新球刚出来就点：箭头还在最边上，投了必丢，只让球动一下
-  let early = false // 球在飞时点过，提示等一等
+  let poke = 0
+  let early = false
   let hopT = 0
   let hoopX = rounds[0].x
   let hoopR = RR * rounds[0].big
@@ -193,7 +191,6 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
         }
       }
     }
-    // 已经掉到篮筐下面，不可能再进，不用等它落地
     if (!b.scored && v[1] < 0 && p[1] < HY - 0.6) settle('miss')
     if (p[1] < BR && v[1] < 0) {
       p[1] = BR
@@ -478,7 +475,6 @@ export function createCardGame(pic: (name: string) => Pic | null, onChange: (s: 
       if (phase === 'over') return 'over'
       if (phase === 'fly') {
         if (ball?.done) {
-          // 结果已经出来了，点一下直接换下一球
           wait = 0
           return 'skip'
         }

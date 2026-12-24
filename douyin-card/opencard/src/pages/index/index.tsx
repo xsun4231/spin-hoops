@@ -8,7 +8,7 @@ import { useOpenCardCanvas } from '@/lib/use-open-card-canvas'
 import './index.css'
 
 const FRAME_MS = 16
-const TAP_LOG = false // 查「点了没反应」时改成 true：每次点击在控制台记一行，看平台送没送到、游戏怎么处理的
+const TAP_LOG = false
 const TITLES = ['手滑了，再来', '热热身', '有点手感', '越投越准', '差一球全中', '五球全中！']
 const miniAppPreloadAppList = [APP_ID].filter((id) => id.length > 0)
 
@@ -134,7 +134,6 @@ export default function IndexPage() {
         </View>
       ) : null}
 
-      {/* 提示和喝彩会随时出现、消失，点击统一由最上面这一层接，不会点到一半目标没了 */}
       <View className="sh-tap" onClick={tap} />
 
       {over ? (
