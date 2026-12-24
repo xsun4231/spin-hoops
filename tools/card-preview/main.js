@@ -20,7 +20,7 @@ function size(w,h){
 }
 document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>size(+b.dataset.w,+b.dataset.h));
 size(343,300);
-$('stage').onclick=()=>card.tap();$('again').onclick=()=>card.restart();
+for(const id of['stage','dots','tip'])$(id).onclick=()=>card.tap();$('again').onclick=()=>card.restart();
 let full=null,onCard=true,last=0;
 (function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(onCard){card.step(dt);card.draw()}requestAnimationFrame(loop)})(0);
 const mem={};const storage={getItem:k=>{try{return localStorage.getItem(k)}catch(e){return mem[k]||null}},setItem:(k,v)=>{mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}}};
