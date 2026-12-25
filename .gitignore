@@ -8,3 +8,11 @@ tools/package-lock.json
 # Gemini 原图（太大，不入库；处理后的素材在 game/art/）
 imgs/
 store/preview-*
+
+douyin-card/.agents/
+douyin-card/.claude/
+douyin-card/.cursor/
+douyin-card/.dycard/
+douyin-card/.tmp/
+.env*
+store/douyin-shots/
